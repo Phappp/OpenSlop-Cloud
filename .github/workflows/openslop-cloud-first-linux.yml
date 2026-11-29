@@ -95,6 +95,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          node --test scripts/tests/cloud-runtime-smoke.test.mjs
           npm exec -- vitest run \
             __tests__/cloud-workflow.test.ts \
             __tests__/cloud-first-linux-workflow.test.ts \
@@ -139,59 +140,9 @@ jobs:
 
       - name: Synthetic loopback runtime smoke test
         shell: bash
+        env:
+          OPENSLOP_RUNTIME_SMOKE_MODE: synthetic
+          NEXT_TELEMETRY_DISABLED: "1"
         run: |
           set -euo pipefail
-          port=4310
-          stdout="$RUNNER_TEMP/openslop-cloud-first.stdout.log"
-          stderr="$RUNNER_TEMP/openslop-cloud-first.stderr.log"
-          body="$RUNNER_TEMP/openslop-runtime-config.json"
-          login="$RUNNER_TEMP/openslop-login.html"
-          shell="$RUNNER_TEMP/openslop-shell.html"
-          asset="$RUNNER_TEMP/openslop-asset.js"
-          export NEXT_TELEMETRY_DISABLED=1
-          export OPENSLOP_RUNTIME_LOCAL_MODE=1
-          export OPENSLOP_RUNTIME_SUPABASE_URL=http://127.0.0.1:55101
-          export OPENSLOP_RUNTIME_SUPABASE_ANON_KEY=anon-cloud-first
-          export OPENSLOP_RUNTIME_SUPABASE_SECRET_KEY=synthetic-secret-cloud-first
-          export OPENSLOP_RUNTIME_LOCAL_BUCKET=cloud-first
-          export OPENSLOP_RUNTIME_BLOB_URL=http://127.0.0.1:55101/storage/v1/object/public/cloud-first
-          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$port" >"$stdout" 2>"$stderr" &
-          next_pid=$!
-          cleanup() {
-            kill "$next_pid" 2>/dev/null || true
-            wait "$next_pid" 2>/dev/null || true
-          }
-          trap cleanup EXIT
-          for attempt in $(seq 1 45); do
-            if curl --silent --show-error --fail "http://127.0.0.1:$port/api/runtime-config" -o "$body"; then break; fi
-            if ! kill -0 "$next_pid" 2>/dev/null; then
-              cat "$stdout" "$stderr" >&2 || true
-              exit 1
-            fi
-            sleep 1
-            if [[ "$attempt" == "45" ]]; then
-              cat "$stdout" "$stderr" >&2 || true
-              exit 1
-            fi
-          done
-          headers="$RUNNER_TEMP/openslop-runtime-headers.txt"
-          curl --silent --show-error --fail --dump-header "$headers" "http://127.0.0.1:$port/api/runtime-config" -o "$body"
-          grep -Eiq '^cache-control:.*no-store' "$headers"
-          grep -Eiq '^x-content-type-options:.*nosniff' "$headers"
-          ! grep -Fq 'synthetic-secret-cloud-first' "$body"
-          grep -Fq 'http://127.0.0.1:55101' "$body"
-          grep -Fq 'cloud-first' "$body"
-          login_code="$(curl --silent --show-error --output "$login" --write-out '%{http_code}' "http://127.0.0.1:$port/login")"
-          [[ "$login_code" == "200" || "$login_code" == "3"* ]]
-          shell_code="$(curl --silent --show-error --output "$shell" --write-out '%{http_code}' "http://127.0.0.1:$port/")"
-          [[ "$shell_code" == "200" || "$shell_code" == "3"* ]]
-          build_id="$(cat .next/BUILD_ID)"
-          grep -Fq "/_next/static/$build_id/" "$login"
-          js_path="$(grep -oE '/_next/static/[^" ]+\.js' "$login" | head -n 1)"
-          test -n "$js_path"
-          curl --silent --show-error --fail "http://127.0.0.1:$port$js_path" -o "$asset"
-          test -s "$asset"
-          if [[ -f public/grain.png ]]; then curl --silent --show-error --fail "http://127.0.0.1:$port/grain.png" -o /dev/null; fi
-          ! grep -Fq 'synthetic-secret-cloud-first' "$login"
-          ! grep -Fq 'synthetic-secret-cloud-first' "$shell"
-          echo "Runtime configuration, login, shell, BUILD_ID and static asset checks passed."
+          node scripts/cloud-runtime-smoke.mjs

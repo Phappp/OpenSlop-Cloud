@@ -23,10 +23,16 @@ describe("Cloud First Linux workflow", () => {
 		expect(workflow).toContain("npm run typecheck");
 		expect(workflow).toContain("npm run build");
 		expect(workflow).toContain(
-			"OPENSLOP_RUNTIME_SUPABASE_SECRET_KEY=synthetic-secret-cloud-first",
+			"node --test scripts/tests/cloud-runtime-smoke.test.mjs",
 		);
-		expect(workflow).toContain("NEXT_TELEMETRY_DISABLED=1");
-		expect(workflow).toContain("port=4310");
+		expect(workflow).toContain("node scripts/cloud-runtime-smoke.mjs");
+		expect(workflow).toContain("OPENSLOP_RUNTIME_SMOKE_MODE: synthetic");
+		expect(workflow).toContain('NEXT_TELEMETRY_DISABLED: "1"');
+		expect(workflow).not.toContain(
+			"node node_modules/next/dist/bin/next start -H 127.0.0.1",
+		);
+		expect(workflow).not.toContain('kill -0 "$next_pid"');
+		expect(workflow).not.toContain("synthetic-secret-cloud-first");
 		expect(workflow).not.toContain("SUPABASE_SECRET_KEY:");
 		expect(workflow).not.toContain("OPENAI_API_KEY:");
 	});
