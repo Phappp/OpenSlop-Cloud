@@ -23,7 +23,7 @@ describe("Cloud First Linux workflow", () => {
 		expect(workflow).toContain("npm run typecheck");
 		expect(workflow).toContain("npm run build");
 		expect(workflow).toContain(
-			"node --test scripts/tests/cloud-runtime-smoke.test.mjs",
+			"node --test scripts/tests/cloud-runtime-smoke.node-test.mjs",
 		);
 		expect(workflow).toContain("node scripts/cloud-runtime-smoke.mjs");
 		expect(workflow).toContain("OPENSLOP_RUNTIME_SMOKE_MODE: synthetic");

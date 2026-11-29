@@ -95,7 +95,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test scripts/tests/cloud-runtime-smoke.test.mjs
+          node --test scripts/tests/cloud-runtime-smoke.node-test.mjs
           npm exec -- vitest run \
             __tests__/cloud-workflow.test.ts \
             __tests__/cloud-first-linux-workflow.test.ts \
