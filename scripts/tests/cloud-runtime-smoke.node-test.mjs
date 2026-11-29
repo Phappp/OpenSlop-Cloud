@@ -3,6 +3,9 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { test } from "node:test";
 import {
+	containsSensitiveValue,
+	containsBuildId,
+	sensitiveValuesFor,
 	redactDiagnosticText,
 	spawnManagedProcess,
 	waitForHttp,
@@ -40,6 +43,43 @@ http.createServer((request, response) => {
 }).listen(${port}, "127.0.0.1");
 `;
 }
+
+test("ignores undefined sensitive-value slots", () => {
+	assert.equal(
+		containsSensitiveValue("Next.js rendered undefined data", [
+			"synthetic-secret",
+			undefined,
+		]),
+		false,
+	);
+	assert.equal(
+		containsSensitiveValue("response contains synthetic-secret", [
+			"synthetic-secret",
+			undefined,
+		]),
+		true,
+	);
+});
+
+test("accepts Next.js flight build metadata without a build-id asset path", () => {
+	assert.equal(
+		containsBuildId(
+			'self.__next_f.push([1,"{\\"b\\":\\"build-123\\"}"])',
+			"build-123",
+		),
+		true,
+	);
+});
+
+test("ignores undefined synthetic fixture values", () => {
+	assert.deepEqual(
+		sensitiveValuesFor({
+			OPENSLOP_RUNTIME_SUPABASE_SECRET_KEY: "synthetic-secret",
+			OPENSLOP_RUNTIME_SUPABASE_URL: undefined,
+		}),
+		["synthetic-secret"],
+	);
+});
 
 test("waits for a real synthetic child process to bind and serve HTTP", async () => {
 	const port = await freePort();

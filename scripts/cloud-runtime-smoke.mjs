@@ -335,6 +335,17 @@ function parsePublicConfig(response, expected) {
 	}
 }
 
+export function containsSensitiveValue(text, sensitiveValues) {
+	return sensitiveValues.some(
+		(value) =>
+			typeof value === "string" && value.length > 0 && text.includes(value),
+	);
+}
+
+export function containsBuildId(html, buildId) {
+	return buildId.length > 0 && html.includes(buildId);
+}
+
 function sameOriginRedirect(response, baseUrl) {
 	const location = response.headers.location;
 	if (!location)
@@ -382,16 +393,13 @@ async function validatePages({
 	for (const page of [login, shell]) {
 		if (page.status !== 200)
 			throw new Error(`Unexpected page status ${page.status}`);
-		if (
-			page.body.includes(sensitiveValues[0]) ||
-			page.body.includes(sensitiveValues[1])
-		) {
-			throw new Error("Synthetic secret appeared in an HTML response");
+		if (containsSensitiveValue(page.body, sensitiveValues)) {
+			throw new Error("Sensitive value appeared in an HTML response");
 		}
 	}
 
-	if (!login.body.includes(`/_next/static/${buildId}/`)) {
-		throw new Error("Login HTML did not reference the compiled BUILD_ID path");
+	if (!containsBuildId(login.body, buildId)) {
+		throw new Error("Login HTML did not reference the compiled BUILD_ID");
 	}
 	const assets = extractAssetUrls(`${login.body}\n${shell.body}`);
 	const javascript = assets.find(
@@ -399,7 +407,15 @@ async function validatePages({
 	);
 	if (!javascript)
 		throw new Error("No JavaScript asset URL was found in production HTML");
-	for (const asset of assets.slice(0, 4)) {
+	const stylesheet = assets.find(
+		(asset) => asset.endsWith(".css") || asset.includes(".css?"),
+	);
+	if (!stylesheet)
+		throw new Error("No CSS asset URL was found in production HTML");
+	const assetsToCheck = [
+		...new Set([...assets.slice(0, 4), javascript, stylesheet]),
+	];
+	for (const asset of assetsToCheck) {
 		const response = await waitForHttp({
 			managed,
 			url: `${baseUrl}${asset}`,
@@ -407,6 +423,9 @@ async function validatePages({
 		});
 		if (response.status !== 200 || response.body.length === 0) {
 			throw new Error(`Compiled asset was not served: ${asset.split("?")[0]}`);
+		}
+		if (containsSensitiveValue(response.body, sensitiveValues)) {
+			throw new Error("Sensitive value appeared in a compiled asset");
 		}
 	}
 	if (existsSync(path.join(rootDir, "public", "grain.png"))) {
@@ -418,6 +437,9 @@ async function validatePages({
 		if (asset.status !== 200 || asset.body.length === 0) {
 			throw new Error("Public grain asset was not served");
 		}
+		if (containsSensitiveValue(asset.body, sensitiveValues)) {
+			throw new Error("Sensitive value appeared in a public asset");
+		}
 	}
 	return {
 		loginInitialStatus: login.initialStatus,
@@ -426,6 +448,7 @@ async function validatePages({
 		shellFinalStatus: shell.status,
 		assetCount: assets.length,
 		javascriptAssetFound: Boolean(javascript),
+		stylesheetAssetFound: Boolean(stylesheet),
 	};
 }
 
@@ -449,8 +472,10 @@ const configB = {
 		"http://127.0.0.1:55102/storage/v1/object/public/cloud-first-b",
 };
 
-function sensitiveValuesFor(config) {
-	return Object.values(config).filter((value) => value.includes("synthetic"));
+export function sensitiveValuesFor(config) {
+	return Object.values(config).filter(
+		(value) => typeof value === "string" && value.includes("synthetic"),
+	);
 }
 
 async function runVariant({
@@ -486,6 +511,9 @@ async function runVariant({
 			timeoutMs,
 		});
 		assertSafeResponse(runtime, expectedStatus);
+		if (containsSensitiveValue(runtime.body, sensitiveValuesFor(config))) {
+			throw new Error("Sensitive value appeared in runtime configuration");
+		}
 		if (expectedStatus === 200) {
 			parsePublicConfig(runtime, config);
 		}

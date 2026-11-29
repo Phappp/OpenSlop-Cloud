@@ -146,3 +146,133 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/cloud-runtime-smoke.mjs
+
+      - name: Verify Docker engine for ARM64 image smoke test
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker version
+          docker info --format 'Docker architecture={{.Architecture}} server={{.ServerVersion}}'
+
+      - name: Build ARM64 production image
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          image_tag="openslop-cloud-first:${GITHUB_SHA}"
+          docker build --platform linux/arm64 --file Dockerfile.cloud --tag "$image_tag" .
+          echo "OPENSLOP_CLOUD_IMAGE_TAG=$image_tag" >> "$GITHUB_ENV"
+
+      - name: Validate ARM64 image architecture
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          architecture="$(docker image inspect --format '{{.Architecture}}' "$OPENSLOP_CLOUD_IMAGE_TAG")"
+          [[ "$architecture" == "arm64" ]]
+          echo "Image architecture: $architecture"
+
+      - name: Start synthetic ARM64 container
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          synthetic_secret="synthetic-docker-secret-${GITHUB_RUN_ID}"
+          docker run -d \
+            --name openslop-cloud-first-smoke \
+            --publish 127.0.0.1:4320:3000 \
+            --env OPENSLOP_RUNTIME_LOCAL_MODE=1 \
+            --env OPENSLOP_RUNTIME_SUPABASE_URL=http://127.0.0.1:55101 \
+            --env OPENSLOP_RUNTIME_SUPABASE_ANON_KEY=anon-docker-smoke \
+            --env OPENSLOP_RUNTIME_SUPABASE_SECRET_KEY="$synthetic_secret" \
+            --env OPENSLOP_RUNTIME_LOCAL_BUCKET=docker-smoke \
+            --env OPENSLOP_RUNTIME_BLOB_URL=http://127.0.0.1:55101/storage/v1/object/public/docker-smoke \
+            --env NEXT_TELEMETRY_DISABLED=1 \
+            "$OPENSLOP_CLOUD_IMAGE_TAG" >/dev/null
+
+      - name: Smoke-test synthetic ARM64 container
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          synthetic_secret="synthetic-docker-secret-${GITHUB_RUN_ID}"
+          export OPENSLOP_DOCKER_SMOKE_SENTINEL="$synthetic_secret"
+          capture_container_diagnostics() {
+            echo "Container status: $(docker inspect --format '{{.State.Status}}' openslop-cloud-first-smoke 2>/dev/null || echo unavailable)"
+            echo "Container exit code: $(docker inspect --format '{{.State.ExitCode}}' openslop-cloud-first-smoke 2>/dev/null || echo unavailable)"
+            docker logs --tail 100 openslop-cloud-first-smoke 2>&1 |
+              sed "s|$synthetic_secret|[REDACTED]|g" || true
+          }
+          trap capture_container_diagnostics EXIT
+          node <<'NODE'
+          const baseUrl = "http://127.0.0.1:4320";
+          const sentinel = process.env.OPENSLOP_DOCKER_SMOKE_SENTINEL;
+          if (!sentinel) throw new Error("Docker smoke sentinel was not configured");
+
+          async function read(pathname) {
+            const response = await fetch(`${baseUrl}${pathname}`);
+            const body = await response.text();
+            if (response.status !== 200 || body.length === 0) {
+              throw new Error(`Unexpected response for ${pathname}: ${response.status}`);
+            }
+            if (body.includes(sentinel)) {
+              throw new Error(`Synthetic secret appeared in ${pathname}`);
+            }
+            return { response, body };
+          }
+
+          let login;
+          for (let attempt = 0; attempt < 60; attempt += 1) {
+            try {
+              login = await read("/login");
+              break;
+            } catch {
+              await new Promise((resolve) => setTimeout(resolve, 1_000));
+            }
+          }
+          if (!login) throw new Error("ARM64 container did not become ready");
+
+          const runtimeResponse = await fetch(`${baseUrl}/api/runtime-config`);
+          const runtimeBody = await runtimeResponse.text();
+          if (runtimeResponse.status !== 200 || runtimeBody.includes(sentinel)) {
+            throw new Error("Runtime configuration endpoint failed secure smoke test");
+          }
+          if (!/no-store/i.test(runtimeResponse.headers.get("cache-control") ?? "")) {
+            throw new Error("Runtime configuration endpoint is not no-store");
+          }
+          const runtime = JSON.parse(runtimeBody);
+          for (const forbidden of [
+            "supabaseSecretKey",
+            "serviceRoleKey",
+            "openaiApiKey",
+          ]) {
+            if (Object.hasOwn(runtime, forbidden)) {
+              throw new Error(`Forbidden runtime field exposed: ${forbidden}`);
+            }
+          }
+
+          const assets = [
+            ...new Set(
+              [...login.body.matchAll(/\/_next\/static\/[^"'\s>]+\.(?:js|css)(?:\?[^"'\s>]*)?/g)].map(
+                (match) => match[0],
+              ),
+            ),
+          ];
+          if (!assets.some((asset) => asset.includes(".js"))) {
+            throw new Error("No JavaScript asset found in ARM64 container HTML");
+          }
+          if (!assets.some((asset) => asset.includes(".css"))) {
+            throw new Error("No CSS asset found in ARM64 container HTML");
+          }
+          for (const asset of assets) await read(asset);
+          console.log(`ARM64 container smoke passed with ${assets.length} assets`);
+          NODE
+
+      - name: Clean up ARM64 Docker smoke resources
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          docker rm -f openslop-cloud-first-smoke >/dev/null 2>&1 || true
+          docker image rm "openslop-cloud-first:${GITHUB_SHA}" >/dev/null 2>&1 || true

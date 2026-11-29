@@ -36,4 +36,16 @@ describe("Cloud First Linux workflow", () => {
 		expect(workflow).not.toContain("SUPABASE_SECRET_KEY:");
 		expect(workflow).not.toContain("OPENAI_API_KEY:");
 	});
+
+	it("builds and smoke-tests the ARM64 Docker image without publishing it", () => {
+		expect(workflow).toContain("docker build --platform linux/arm64");
+		expect(workflow).toContain("docker image inspect");
+		expect(workflow).toContain("openslop-cloud-first-smoke");
+		expect(workflow).toContain("127.0.0.1:4320:3000");
+		expect(workflow).toContain("docker run -d");
+		expect(workflow).toContain("docker inspect --format '{{.State.ExitCode}}'");
+		expect(workflow).toContain("docker logs --tail");
+		expect(workflow).toContain("docker rm -f openslop-cloud-first-smoke");
+		expect(workflow).not.toContain("docker push");
+	});
 });
