@@ -1,0 +1,321 @@
+"use client";
+
+import TextareaAutosize from "react-textarea-autosize";
+import { useRef } from "react";
+import {
+	CornerDownLeft,
+	FilmSlate,
+	Hourglass,
+	ImagePlus,
+	LayersPlus,
+	Lightbulb,
+	Media,
+	Palette,
+	Proportions,
+	Translate,
+	X,
+} from "@/components/ui/icon";
+import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
+import { IconButton, TooltipIconButton } from "@/components/ui/icon-button";
+import { AddButton } from "@/components/ui/add-button";
+import { useAssetEditors } from "@/app/components/canvas/elements/asset-edit-context";
+import { TEMPLATES, type Template } from "@/lib/templates/templates";
+import { templateBrief } from "@/lib/templates/template-brief";
+import { useTemplate } from "@/lib/templates/use-template";
+import { useReferenceImages } from "@/app/components/canvas/hooks/use-reference-images";
+import { useProject } from "@/lib/project/use-project";
+import {
+	LANGUAGE_CHOICES,
+	languageLabel,
+	type LanguageChoice,
+} from "@/lib/project/language";
+import { useDefaultModels } from "@/lib/connectors/use-default-models";
+import { ASPECT_RATIOS, type AspectRatio } from "@/lib/project/aspect-ratio";
+import { useVideoSetting } from "@/lib/project/use-video-setting";
+import {
+	VIDEO_LENGTHS,
+	videoLengthLabel,
+	type VideoLength,
+} from "@/lib/project/video-length";
+import {
+	VIDEO_FORMAT_CHOICES,
+	videoFormatLabel,
+	videoFormatSummary,
+	type VideoFormat,
+} from "@/lib/project/video-format";
+import { useMediaUpload } from "@/lib/project/use-media-upload";
+import { UploadKindSchema } from "@/lib/upload/upload-files";
+import { pickOther } from "@/lib/utils";
+import {
+	AssetStrip,
+	AssetStripArtStyle,
+	AssetStripNamedAssets,
+	AssetStripMedia,
+	AssetStripReferences,
+	AssetStripUploading,
+} from "@/app/components/canvas/elements/asset-strip";
+import { SettingPill, type SettingPillOption } from "./setting-pill";
+import { IDEAS } from "./ideas";
+import { ModelSelect, modelLabel } from "@/app/components/models/model-select";
+import { ButtonMenuTrigger } from "@/components/ui/select-menu";
+import { ProviderIcon } from "@/app/components/models/provider-icon";
+
+const ASPECT_RATIO_OPTIONS: SettingPillOption<AspectRatio>[] =
+	ASPECT_RATIOS.map((value) => ({ value, label: value }));
+
+const VIDEO_LENGTH_OPTIONS: SettingPillOption<VideoLength>[] =
+	VIDEO_LENGTHS.map((value) => ({ value, label: videoLengthLabel(value) }));
+
+const VIDEO_FORMAT_OPTIONS: SettingPillOption<VideoFormat>[] =
+	VIDEO_FORMAT_CHOICES.map((value) => ({
+		value,
+		label: videoFormatLabel(value),
+		description: videoFormatSummary(value),
+	}));
+
+const LANGUAGE_OPTIONS: SettingPillOption<LanguageChoice>[] =
+	LANGUAGE_CHOICES.map((value) => ({ value, label: languageLabel(value) }));
+
+const PROMPT_LABEL = "Describe your slop or paste a script";
+
+const TEMPLATE_OPTIONS: SettingPillOption<string>[] = TEMPLATES.map(
+	({ id, name }) => ({ value: id, label: name }),
+);
+
+function AttachMenu({
+	uploadReferences,
+	uploadMedia,
+	uploading,
+}: {
+	uploadReferences: () => void;
+	uploadMedia: () => void;
+	uploading: boolean;
+}) {
+	const { openCreateNamedAsset, editAsset } = useAssetEditors();
+	const iconClass = "mr-1.5 h-3.5 w-3.5 text-foreground";
+	const items: ActionMenuItem[] = [
+		{
+			key: "media",
+			label: "Upload media",
+			icon: <Media className={iconClass} />,
+			onSelect: uploadMedia,
+		},
+		{
+			key: "upload",
+			label: "Upload reference images",
+			icon: <ImagePlus className={iconClass} />,
+			onSelect: uploadReferences,
+		},
+		{
+			key: "asset",
+			label: "Create asset",
+			icon: <LayersPlus className={iconClass} />,
+			onSelect: () => openCreateNamedAsset(),
+		},
+		{
+			key: "art-style",
+			label: "Set art style",
+			icon: <Palette className={iconClass} />,
+			onSelect: () => editAsset("asset_style"),
+		},
+	];
+
+	return (
+		<ActionMenu
+			items={items}
+			contentClassName="min-w-36 p-0.5"
+			itemClassName="rounded-lg text-label-xs"
+		>
+			<AddButton label="Attach" disabled={uploading} />
+		</ActionMenu>
+	);
+}
+
+function TemplatePill({
+	template,
+	onRemove,
+}: {
+	template: Template;
+	onRemove: () => void;
+}) {
+	return (
+		<span
+			className="relative inline-flex self-start shrink-0 items-center gap-1 overflow-hidden rounded-full py-0.5 pl-1 pr-2 font-body text-body text-foreground whitespace-nowrap sm:mt-px sm:self-auto"
+			style={{ backgroundColor: template.color }}
+		>
+			<IconButton
+				ariaLabel="Remove template"
+				shape="round"
+				size="sm"
+				onClick={onRemove}
+			>
+				<X />
+			</IconButton>
+			{template.promptPrefix}
+		</span>
+	);
+}
+
+interface ComposerCopilotProps {
+	value: string;
+	onValueChange: (value: string) => void;
+	onSubmit: (brief: string) => void;
+}
+
+export default function ComposerCopilot({
+	value,
+	onValueChange,
+	onSubmit,
+}: ComposerCopilotProps) {
+	const { template, applyTemplate, clearTemplate } = useTemplate();
+	const aspectRatio = useVideoSetting("aspectRatio");
+	const updateVideoSettings = useProject((state) => state.updateVideoSettings);
+	const updateModels = useProject((state) => state.updateModels);
+	const updateScriptSettings = useProject(
+		(state) => state.updateScriptSettings,
+	);
+	const {
+		length: videoLength,
+		format: videoFormat,
+		language,
+	} = useProject((state) => state.scriptSettings);
+	const { add: addReferenceImages } = useReferenceImages();
+	const model = useDefaultModels().llm;
+
+	const references = useMediaUpload({
+		kinds: ["image"],
+		multiple: true,
+		onUpload: addReferenceImages,
+	});
+	const media = useMediaUpload({
+		kinds: UploadKindSchema.options,
+		multiple: true,
+	});
+	const uploadingCount = references.uploading.length + media.uploading.length;
+	const hasText = value.trim().length > 0;
+	const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+	const handleSubmit = () => {
+		if (hasText) onSubmit(templateBrief(template, value));
+	};
+
+	const suggestIdea = () => {
+		onValueChange(pickOther(IDEAS, value));
+		textareaRef.current?.focus();
+	};
+
+	return (
+		<div
+			{...media.dropZoneProps}
+			className="ambient-glow relative w-full rounded-xl bg-card transition-shadow focus-within:shadow-elevation-5"
+		>
+			<div className="px-4 py-3">
+				<AssetStrip>
+					<AssetStripArtStyle />
+					<AssetStripNamedAssets />
+					<AssetStripReferences />
+					<AssetStripMedia />
+					<AssetStripUploading count={uploadingCount} />
+				</AssetStrip>
+				<div className="flex flex-col gap-1 sm:flex-row sm:items-baseline">
+					{template && (
+						<TemplatePill template={template} onRemove={clearTemplate} />
+					)}
+					<TextareaAutosize
+						ref={textareaRef}
+						aria-label={PROMPT_LABEL}
+						placeholder={template ? undefined : PROMPT_LABEL}
+						value={value}
+						onChange={(e) => onValueChange(e.target.value)}
+						onKeyDown={(e) => {
+							if ((e.metaKey || e.ctrlKey) && e.key === "Enter") handleSubmit();
+						}}
+						className="max-h-[40vh] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent font-body text-body text-foreground caret-accent placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:rounded-sm"
+					/>
+				</div>
+				<div className="flex items-center justify-between gap-2 pt-2">
+					<div className="scrollbar-overlay flex min-w-0 items-center gap-1 overflow-x-auto mask-r-from-85% *:shrink-0 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:mask-none">
+						{references.inputElement}
+						{media.inputElement}
+						<AttachMenu
+							uploadReferences={references.openPicker}
+							uploadMedia={media.openPicker}
+							uploading={uploadingCount > 0}
+						/>
+						<SettingPill
+							name="Aspect ratio"
+							icon={<Proportions />}
+							value={aspectRatio}
+							options={ASPECT_RATIO_OPTIONS}
+							onChange={(next) => updateVideoSettings({ aspectRatio: next })}
+						/>
+						<SettingPill
+							name="Format"
+							icon={<FilmSlate />}
+							value={videoFormat}
+							options={VIDEO_FORMAT_OPTIONS}
+							onChange={(next) => updateScriptSettings({ format: next })}
+						/>
+						<SettingPill
+							name="Language"
+							icon={<Translate />}
+							value={language}
+							options={LANGUAGE_OPTIONS}
+							onChange={(next) => updateScriptSettings({ language: next })}
+						/>
+						<ModelSelect
+							type="llm"
+							value={model}
+							onChange={(llm) => updateModels({ llm })}
+						>
+							<ButtonMenuTrigger
+								icon={<ProviderIcon provider={model.provider} />}
+								aria-label={`Model: ${modelLabel(model)}`}
+							>
+								{model.model}
+							</ButtonMenuTrigger>
+						</ModelSelect>
+						<SettingPill
+							name="Video length"
+							icon={<Hourglass />}
+							value={videoLength}
+							options={VIDEO_LENGTH_OPTIONS}
+							onChange={(next) => updateScriptSettings({ length: next })}
+						/>
+						{template && (
+							<SettingPill
+								name="Template"
+								className="relative overflow-hidden"
+								style={{ backgroundColor: template.color }}
+								value={template.id}
+								options={TEMPLATE_OPTIONS}
+								onChange={applyTemplate}
+							/>
+						)}
+					</div>
+					<div className="flex shrink-0 items-center gap-1">
+						<TooltipIconButton
+							label="Suggest an idea"
+							onClick={suggestIdea}
+							disabled={hasText && !IDEAS.includes(value)}
+						>
+							<Lightbulb />
+						</TooltipIconButton>
+						<TooltipIconButton
+							label="Submit"
+							onClick={handleSubmit}
+							disabled={!hasText}
+						>
+							<CornerDownLeft />
+						</TooltipIconButton>
+					</div>
+				</div>
+			</div>
+			{media.isDraggingOver && (
+				<div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-card/90 font-body text-body text-accent">
+					Drop files to add them to your media
+				</div>
+			)}
+		</div>
+	);
+}

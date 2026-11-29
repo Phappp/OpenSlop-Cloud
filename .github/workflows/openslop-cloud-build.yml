@@ -1,0 +1,657 @@
+name: OpenSlop Windows Production Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_artifact:
+        description: Upload the verified production artifact
+        required: true
+        default: false
+        type: boolean
+      free_storage_checked:
+        description: Confirm the included GitHub storage allowance is available
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openslop-windows-production
+  cancel-in-progress: false
+
+jobs:
+  production-build:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - name: Capture workflow start time
+        id: workflow_start
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $timestamp = [DateTimeOffset]::UtcNow.ToString("o")
+          "started_at=$timestamp" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+
+      - name: Checkout approved private snapshot
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Configure pinned Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.1
+          cache: npm
+
+      - name: Verify runner and toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          node --version
+          npm --version
+          $os = Get-CimInstance Win32_OperatingSystem
+          $drive = Get-PSDrive -Name $env:SystemDrive.TrimEnd(":")
+          $totalRamGb = [math]::Round($os.TotalVisibleMemorySize / 1MB, 2)
+          $freeRamGb = [math]::Round($os.FreePhysicalMemory / 1MB, 2)
+          $freeDiskGb = [math]::Round($drive.Free / 1GB, 2)
+          "Runner OS: $($os.Caption)"
+          "Total RAM GB: $totalRamGb"
+          "Available RAM GB: $freeRamGb"
+          "Free system disk GB: $freeDiskGb"
+
+      - name: Validate artifact opt-in
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ("${{ inputs.upload_artifact }}" -eq "true" -and "${{ inputs.free_storage_checked }}" -ne "true") {
+            throw "Artifact upload requires free_storage_checked=true."
+          }
+
+      - name: Configure pinned npm
+        shell: pwsh
+        run: npm install --global npm@11.19.1
+
+      - name: Install locked dependencies once
+        id: install_dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $before = (Get-FileHash package-lock.json -Algorithm SHA256).Hash
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $after = (Get-FileHash package-lock.json -Algorithm SHA256).Hash
+          if ($before -ne $after) { throw "package-lock.json changed during npm ci." }
+
+      - name: Local packaging fixture test
+        id: packaging_fixture
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/tests/cloud-artifact-packaging.test.ps1
+
+      - name: Extracted runtime diagnostics fixture test
+        id: diagnostics_fixture
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/tests/extracted-runtime-diagnostics.test.ps1
+
+      - name: Typecheck
+        id: typecheck
+        shell: pwsh
+        run: npm run typecheck
+
+      - name: Focused Codex and runtime tests
+        id: focused_tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tests = @(
+            "lib/api/providers/__tests__/codex.test.ts",
+            "app/api/codex/__tests__/runtime-route.test.ts",
+            "app/api/codex/__tests__/routes.test.ts",
+            "app/api/codex/__tests__/offline-e2e.test.ts",
+            "app/api/codex/__tests__/project-context-route.test.ts",
+            "lib/api/__tests__/project-context.test.ts",
+            "lib/api/__tests__/project-jobs.test.ts",
+            "lib/codex/__tests__/app-server.test.ts",
+            "lib/codex/__tests__/project-context-schema.test.ts",
+            "lib/__tests__/runtime-config.test.ts",
+            "lib/__tests__/runtime-env.test.ts",
+            "lib/__tests__/runtime-local-mode.test.ts",
+            "app/api/runtime-config/__tests__/route.test.ts",
+            "lib/supabase/__tests__/client-runtime-config.test.ts",
+            "lib/supabase/__tests__/env.test.ts",
+            "lib/upload/__tests__/runtime-upload.test.ts",
+            "lib/api/__tests__/asset-bundle.test.ts",
+            "lib/auth/__tests__/session.test.ts",
+            "lib/user/__tests__/account-store.test.ts",
+            "lib/project/__tests__/element-history.test.ts",
+            "lib/upload/__tests__/upload-file.test.ts",
+            "__tests__/next-config.test.ts",
+            "scripts/__tests__/runtime-launchers.test.ts",
+            "__tests__/cloud-workflow.test.ts"
+          )
+          & npm exec -- vitest run @tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Full offline test suite
+        id: full_tests
+        shell: pwsh
+        run: npm run test:run
+
+      - name: Lint
+        id: lint
+        shell: pwsh
+        run: npm run lint
+
+      - name: Format check
+        id: format
+        shell: pwsh
+        run: npm run format:check
+
+      - name: Build production artifact
+        id: build
+        shell: pwsh
+        run: npm run build
+
+      - name: Validate Next.js output
+        id: validate_output
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $required = @(
+            ".next/BUILD_ID",
+            ".next/server",
+            ".next/static"
+          )
+          foreach ($path in $required) {
+            if (-not (Test-Path $path)) { throw "Missing production output: $path" }
+          }
+          "BUILD_ID: $((Get-Content .next/BUILD_ID -Raw).Trim())"
+
+      - name: Smoke test runtime configuration without external services
+        id: smoke
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $port = 4310
+          $stdout = Join-Path $env:RUNNER_TEMP "openslop-smoke.stdout.log"
+          $stderr = Join-Path $env:RUNNER_TEMP "openslop-smoke.stderr.log"
+          $runtimeNames = @(
+            "OPENSLOP_RUNTIME_LOCAL_MODE",
+            "OPENSLOP_RUNTIME_SUPABASE_URL",
+            "OPENSLOP_RUNTIME_SUPABASE_ANON_KEY",
+            "OPENSLOP_RUNTIME_SUPABASE_SECRET_KEY",
+            "OPENSLOP_RUNTIME_LOCAL_BUCKET",
+            "OPENSLOP_RUNTIME_BLOB_URL"
+          )
+
+          function Clear-RuntimeEnvironment {
+            foreach ($name in $runtimeNames) {
+              Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+            }
+            Remove-Item Env:NEXT_PUBLIC_OPENSLOP_LOCAL -ErrorAction SilentlyContinue
+            Remove-Item Env:NEXT_PUBLIC_SUPABASE_URL -ErrorAction SilentlyContinue
+            Remove-Item Env:NEXT_PUBLIC_SUPABASE_ANON_KEY -ErrorAction SilentlyContinue
+            Remove-Item Env:NEXT_PUBLIC_LOCAL_BUCKET -ErrorAction SilentlyContinue
+            Remove-Item Env:NEXT_PUBLIC_BLOB_URL -ErrorAction SilentlyContinue
+            Remove-Item Env:SUPABASE_SECRET_KEY -ErrorAction SilentlyContinue
+          }
+
+          function Stop-SmokeProcess($process) {
+            if ($null -eq $process) { return }
+            if (-not $process.HasExited) {
+              & taskkill.exe /PID $process.Id /T /F | Out-Null
+            }
+            $process.WaitForExit(10000)
+          }
+
+          function Start-SmokeProcess($values) {
+            Clear-RuntimeEnvironment
+            foreach ($entry in $values.GetEnumerator()) {
+              Set-Item "Env:$($entry.Key)" $entry.Value
+            }
+            return Start-Process -FilePath "node" `
+              -ArgumentList @("node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", $port) `
+              -WorkingDirectory (Get-Location) `
+              -RedirectStandardOutput $stdout `
+              -RedirectStandardError $stderr `
+              -PassThru -WindowStyle Hidden
+          }
+
+          function Wait-ForRuntime {
+            for ($attempt = 0; $attempt -lt 45; $attempt++) {
+              try {
+                $response = Invoke-WebRequest -Uri "http://127.0.0.1:$port/api/runtime-config" -UseBasicParsing
+                if ($response.StatusCode -eq 200) { return $response }
+              } catch { }
+              Start-Sleep -Seconds 1
+            }
+            if (Test-Path $stdout) { Get-Content $stdout }
+            if (Test-Path $stderr) { Get-Content $stderr }
+            throw "Synthetic Next.js runtime did not become ready."
+          }
+
+          function Assert-PublicResponse($response, $expectedUrl, $expectedBucket) {
+            if ($response.Headers["Cache-Control"] -notmatch "no-store") { throw "Runtime response was cacheable." }
+            if ($response.Headers["X-Content-Type-Options"] -ne "nosniff") { throw "Runtime response missed nosniff." }
+            if ($response.Content -match "smoke-secret") { throw "Runtime response exposed a secret." }
+            $body = $response.Content | ConvertFrom-Json
+            if ($body.supabaseUrl -ne $expectedUrl) { throw "Runtime URL mismatch." }
+            if ($body.blobBaseUrl -ne "$expectedUrl/storage/v1/object/public/$expectedBucket") { throw "Runtime blob URL mismatch." }
+            if ($body.localBucket -ne $expectedBucket -or $body.localMode -ne $true) { throw "Runtime public fields mismatch." }
+          }
+
+          $process = $null
+          try {
+            $first = @{
+              OPENSLOP_RUNTIME_LOCAL_MODE = "1"
+              OPENSLOP_RUNTIME_SUPABASE_URL = "http://127.0.0.1:55101"
+              OPENSLOP_RUNTIME_SUPABASE_ANON_KEY = "anon-smoke-a"
+              OPENSLOP_RUNTIME_SUPABASE_SECRET_KEY = "smoke-secret-a"
+              OPENSLOP_RUNTIME_LOCAL_BUCKET = "blob-a"
+              OPENSLOP_RUNTIME_BLOB_URL = "http://127.0.0.1:55101/storage/v1/object/public/blob-a"
+            }
+            $process = Start-SmokeProcess $first
+            Assert-PublicResponse (Wait-ForRuntime) $first.OPENSLOP_RUNTIME_SUPABASE_URL $first.OPENSLOP_RUNTIME_LOCAL_BUCKET
+            Stop-SmokeProcess $process
+            $process = $null
+
+            $second = @{
+              OPENSLOP_RUNTIME_LOCAL_MODE = "1"
+              OPENSLOP_RUNTIME_SUPABASE_URL = "http://127.0.0.1:55102"
+              OPENSLOP_RUNTIME_SUPABASE_ANON_KEY = "anon-smoke-b"
+              OPENSLOP_RUNTIME_SUPABASE_SECRET_KEY = "smoke-secret-b"
+              OPENSLOP_RUNTIME_LOCAL_BUCKET = "blob-b"
+              OPENSLOP_RUNTIME_BLOB_URL = "http://127.0.0.1:55102/storage/v1/object/public/blob-b"
+            }
+            $process = Start-SmokeProcess $second
+            $secondResponse = Wait-ForRuntime
+            Assert-PublicResponse $secondResponse $second.OPENSLOP_RUNTIME_SUPABASE_URL $second.OPENSLOP_RUNTIME_LOCAL_BUCKET
+            if ($secondResponse.Content -match "55101|blob-a|anon-smoke-a") { throw "Second runtime reused first configuration." }
+            Stop-SmokeProcess $process
+            $process = $null
+
+            Clear-RuntimeEnvironment
+            $process = Start-SmokeProcess @{}
+            for ($attempt = 0; $attempt -lt 45; $attempt++) {
+              try {
+                $missing = Invoke-WebRequest -Uri "http://127.0.0.1:$port/api/runtime-config" -UseBasicParsing -SkipHttpErrorCheck -ErrorAction Stop
+                if ($missing.StatusCode -ne 503) { throw "Missing runtime configuration did not fail closed." }
+                if ($missing.Content -match "smoke-secret|supabaseUrl|anon-smoke") { throw "503 response exposed runtime details." }
+                break
+              } catch {
+                if ($attempt -eq 44) { throw }
+                Start-Sleep -Seconds 1
+              }
+            }
+          } finally {
+            Stop-SmokeProcess $process
+            Clear-RuntimeEnvironment
+          }
+
+      - name: Package verified production artifact
+        id: package
+        if: ${{ inputs.upload_artifact == true && inputs.free_storage_checked == true }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sourceRoot = (Get-Location).Path
+          & pwsh -NoProfile -File (Join-Path $sourceRoot "scripts/cloud-artifact-packaging.ps1") `
+            -Run `
+            -PublishGitHubEnvironment `
+            -SourceRoot $sourceRoot `
+            -OutputDirectory $env:RUNNER_TEMP `
+            -MaxPayloadBytes 100MB `
+            -SourceCommit "${{ github.sha }}"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Extract and smoke-test verified artifact
+        id: extracted_smoke
+        if: ${{ inputs.upload_artifact == true && inputs.free_storage_checked == true && steps.package.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $sourceRoot = (Get-Location).Path
+          $helperPath = Join-Path $sourceRoot "scripts/cloud-artifact-packaging.ps1"
+          $diagnosticsHelperPath = Join-Path $sourceRoot "scripts/cloud-extracted-runtime-diagnostics.ps1"
+          . $helperPath
+          . $diagnosticsHelperPath
+          $zipPath = Join-Path $env:RUNNER_TEMP "openslop-windows-production.zip"
+          $manifestPath = Join-Path $env:RUNNER_TEMP "openslop-windows-production-manifest.json"
+          $diagnosticPath = Join-Path $env:RUNNER_TEMP "openslop-extracted-runtime-diagnostics.md"
+          $stdoutPath = Join-Path $env:RUNNER_TEMP "openslop-extracted-smoke.stdout.log"
+          $stderrPath = Join-Path $env:RUNNER_TEMP "openslop-extracted-smoke.stderr.log"
+          if (-not (Test-Path -LiteralPath $zipPath -PathType Leaf)) { throw "Packaged ZIP is missing." }
+          if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Packaged manifest is missing." }
+
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop | ConvertFrom-Json
+          if ($manifest.schema -ne "openslop-windows-production-artifact-v1") { throw "Unsupported artifact manifest schema." }
+          if ([string]::IsNullOrWhiteSpace([string]$manifest.buildId)) { throw "Artifact manifest has no build ID." }
+          $manifestByPath = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
+          foreach ($record in @($manifest.artifactFiles)) {
+            if ($null -eq $record) { throw "Artifact manifest contains a null file record." }
+            $path = Normalize-OpenSlopZipPath -Path ([string]$record.path)
+            if ($path -ne [string]$record.path) { throw "Artifact manifest path is not normalized: $path" }
+            if ($path -eq ".next/cache" -or $path.StartsWith(".next/cache/", [System.StringComparison]::OrdinalIgnoreCase) -or $path -eq ".next/dev" -or $path.StartsWith(".next/dev/", [System.StringComparison]::OrdinalIgnoreCase)) {
+              throw "Artifact manifest contains an excluded development path: $path"
+            }
+            if ($record.bytes -lt 0 -or [string]::IsNullOrWhiteSpace([string]$record.sha256)) { throw "Artifact manifest has invalid metadata for $path." }
+            $manifestByPath.Add($path, [pscustomobject]@{
+                Path = $path
+                Bytes = [int64]$record.bytes
+                Sha256 = ([string]$record.sha256).ToLowerInvariant()
+              })
+          }
+          if ($manifestByPath.Count -eq 0) { throw "Artifact manifest inventory is empty." }
+
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+          try {
+            $zipEntries = @(Get-OpenSlopZipFileEntries -Zip $zip)
+            if ($zipEntries.Count -ne $manifestByPath.Count) { throw "ZIP and manifest file counts differ." }
+            foreach ($zipEntry in $zipEntries) {
+              if (-not $manifestByPath.ContainsKey($zipEntry.Path)) { throw "ZIP contains an unmanifested file: $($zipEntry.Path)" }
+              $expected = $manifestByPath[$zipEntry.Path]
+              if ($zipEntry.Bytes -ne $expected.Bytes) { throw "ZIP length mismatch for $($zipEntry.Path)." }
+              $stream = $zipEntry.Entry.Open()
+              try {
+                $hash = Get-OpenSlopStreamSha256 -Stream $stream
+              } finally {
+                $stream.Dispose()
+              }
+              if ($hash -ne $expected.Sha256) { throw "ZIP SHA-256 mismatch for $($zipEntry.Path)." }
+            }
+          } finally {
+            $zip.Dispose()
+          }
+
+          $extractRoot = Join-Path $env:RUNNER_TEMP ("openslop-extracted-artifact-" + [Guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Path $extractRoot -Force | Out-Null
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $extractRoot)
+          $extractedInventory = @(Get-OpenSlopInventory -ArtifactRoot $extractRoot)
+          if ($extractedInventory.Count -ne $manifestByPath.Count) { throw "Extracted artifact and manifest file counts differ." }
+          $extractedByPath = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
+          foreach ($item in $extractedInventory) {
+            if (-not $extractedByPath.TryAdd($item.RelativePath, $item)) { throw "Extracted artifact contains a duplicate path: $($item.RelativePath)" }
+          }
+          foreach ($expected in $manifestByPath.Values) {
+            if (-not $extractedByPath.ContainsKey($expected.Path)) { throw "Extracted artifact is missing: $($expected.Path)" }
+            $actual = $extractedByPath[$expected.Path]
+            if ($actual.Bytes -ne $expected.Bytes -or $actual.Sha256 -ne $expected.Sha256) { throw "Extracted artifact hash/length mismatch: $($expected.Path)" }
+          }
+          foreach ($required in @(".next\BUILD_ID", ".next\server", ".next\static", "package.json", "package-lock.json", "next.config.ts", "lib\blob.ts", "proxy.ts", "remotion.config.ts", "scripts\local-production.mjs")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $extractRoot $required))) { throw "Extracted artifact is missing required output: $required" }
+          }
+          $extractedBuildId = (Get-Content -LiteralPath (Join-Path $extractRoot ".next\BUILD_ID") -Raw).Trim()
+          if ($extractedBuildId -ne [string]$manifest.buildId) { throw "Extracted artifact BUILD_ID does not match the manifest." }
+          "Extracted artifact BUILD_ID: $extractedBuildId"
+          "Extracted artifact files: $($extractedInventory.Count)"
+          "OPENSLOP_EXTRACTED_SECURITY_VALIDATION=PASS" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
+
+          $port = 4320
+          if (@(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue).Count -gt 0) { throw "Extracted-artifact smoke port $port is already in use." }
+          $nodeExe = (Get-Command node.exe -ErrorAction Stop).Source
+          $nextEntry = Join-Path $sourceRoot "node_modules\next\dist\bin\next"
+          if (-not (Test-Path -LiteralPath $nextEntry -PathType Leaf)) { throw "Pinned Next.js entry point is missing from the checkout dependencies." }
+          $nodeVersion = "unavailable"
+          try { $nodeVersion = ((& $nodeExe --version 2>$null | Select-Object -First 1) -join "").Trim() } catch { }
+          $nextVersion = "unavailable"
+          try {
+            $packageMetadata = Get-Content -LiteralPath (Join-Path $sourceRoot "package.json") -Raw | ConvertFrom-Json
+            $nextVersion = [string]$packageMetadata.dependencies.next
+          } catch { }
+          $runtimeNames = @(
+            "OPENSLOP_RUNTIME_LOCAL_MODE",
+            "OPENSLOP_RUNTIME_SUPABASE_URL",
+            "OPENSLOP_RUNTIME_SUPABASE_ANON_KEY",
+            "OPENSLOP_RUNTIME_SUPABASE_SECRET_KEY",
+            "OPENSLOP_RUNTIME_LOCAL_BUCKET",
+            "OPENSLOP_RUNTIME_BLOB_URL"
+          )
+          function Clear-ExtractedRuntimeEnvironment {
+            foreach ($name in $runtimeNames) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+            Remove-Item Env:NEXT_PUBLIC_OPENSLOP_LOCAL -ErrorAction SilentlyContinue
+            Remove-Item Env:NEXT_PUBLIC_SUPABASE_URL -ErrorAction SilentlyContinue
+            Remove-Item Env:NEXT_PUBLIC_SUPABASE_ANON_KEY -ErrorAction SilentlyContinue
+            Remove-Item Env:NEXT_PUBLIC_LOCAL_BUCKET -ErrorAction SilentlyContinue
+            Remove-Item Env:NEXT_PUBLIC_BLOB_URL -ErrorAction SilentlyContinue
+            Remove-Item Env:SUPABASE_SECRET_KEY -ErrorAction SilentlyContinue
+            Remove-Item Env:NODE_PATH -ErrorAction SilentlyContinue
+          }
+          function Stop-ExtractedSmokeProcess($process) {
+            if ($null -eq $process) { return }
+            if (-not $process.HasExited) { & taskkill.exe /PID $process.Id /T /F | Out-Null }
+            $process.WaitForExit(10000)
+          }
+          function Start-ExtractedSmokeProcess($values) {
+            Clear-ExtractedRuntimeEnvironment
+            Remove-Item -LiteralPath $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue
+            $env:NODE_PATH = Join-Path $sourceRoot "node_modules"
+            foreach ($entry in $values.GetEnumerator()) { Set-Item "Env:$($entry.Key)" $entry.Value }
+            $script:runtimeStartedAt = [DateTimeOffset]::UtcNow
+            return Start-Process -FilePath $nodeExe `
+              -ArgumentList @($nextEntry, "start", "-H", "127.0.0.1", "-p", $port) `
+              -WorkingDirectory $extractRoot `
+              -RedirectStandardOutput $stdoutPath `
+              -RedirectStandardError $stderrPath `
+              -PassThru -WindowStyle Hidden
+          }
+          function Write-ExtractedDiagnostics($reason, $readiness) {
+            if ($null -eq $process) { return }
+            if (-not $process.HasExited) { Stop-ExtractedSmokeProcess $process }
+            $diagnostics = Get-OpenSlopProcessDiagnostics -Process $process -StdoutPath $stdoutPath -StderrPath $stderrPath
+            $duration = "unavailable"
+            if ($null -ne $script:runtimeStartedAt) {
+              $duration = [math]::Round(([DateTimeOffset]::UtcNow - $script:runtimeStartedAt).TotalSeconds, 2).ToString([Globalization.CultureInfo]::InvariantCulture)
+            }
+            Write-OpenSlopRuntimeDiagnosticReport `
+              -ReportPath $diagnosticPath `
+              -Reason $reason `
+              -Diagnostics $diagnostics `
+              -Metadata ([ordered]@{
+                nodeVersion = $nodeVersion
+                nextVersion = $nextVersion
+                workingDirectory = $extractRoot
+                sourceDependencyRoot = (Join-Path $sourceRoot "node_modules")
+                buildId = $extractedBuildId
+                nextEntry = $nextEntry
+                nextEntryExists = (Test-Path -LiteralPath $nextEntry -PathType Leaf)
+                nodeModulesExists = (Test-Path -LiteralPath (Join-Path $sourceRoot "node_modules") -PathType Container)
+                port = $port
+                portListening = (@(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue).Count -gt 0)
+                startupDurationSeconds = $duration
+                readiness = $readiness
+              }) | Out-Null
+            $script:diagnosticWritten = $true
+          }
+          function Wait-ExtractedRuntime($process) {
+            for ($attempt = 0; $attempt -lt 45; $attempt++) {
+              $process.Refresh()
+              if ($process.HasExited) {
+                $exitCode = $process.ExitCode
+                Write-ExtractedDiagnostics "process-exited-before-ready" "FAIL"
+                throw "Extracted artifact runtime exited before becoming ready (exit code $exitCode)."
+              }
+              try {
+                $response = Invoke-WebRequest -Uri "http://127.0.0.1:$port/api/runtime-config" -UseBasicParsing -ErrorAction Stop
+                if ($response.StatusCode -eq 200) { return $response }
+              } catch { }
+              Start-Sleep -Seconds 1
+            }
+            Write-ExtractedDiagnostics "readiness-timeout" "FAIL"
+            throw "Extracted artifact runtime did not become ready; see sanitized startup diagnostics."
+          }
+          function Assert-ExtractedPublicResponse($response, $expectedUrl, $expectedBucket) {
+            if ($response.Headers["Cache-Control"] -notmatch "no-store") { throw "Extracted runtime response was cacheable." }
+            if ($response.Headers["X-Content-Type-Options"] -ne "nosniff") { throw "Extracted runtime response missed nosniff." }
+            if ($response.Content -match "smoke-secret") { throw "Extracted runtime response exposed a secret." }
+            $body = $response.Content | ConvertFrom-Json
+            if ($body.supabaseUrl -ne $expectedUrl) { throw "Extracted runtime URL mismatch." }
+            if ($body.blobBaseUrl -ne "$expectedUrl/storage/v1/object/public/$expectedBucket") { throw "Extracted runtime blob URL mismatch." }
+            if ($body.localBucket -ne $expectedBucket -or $body.localMode -ne $true) { throw "Extracted runtime public fields mismatch." }
+          }
+
+          $process = $null
+          $script:runtimeStartedAt = $null
+          $script:diagnosticWritten = $false
+          try {
+            $first = @{
+              OPENSLOP_RUNTIME_LOCAL_MODE = "1"
+              OPENSLOP_RUNTIME_SUPABASE_URL = "http://127.0.0.1:55201"
+              OPENSLOP_RUNTIME_SUPABASE_ANON_KEY = "anon-extracted-a"
+              OPENSLOP_RUNTIME_SUPABASE_SECRET_KEY = "smoke-secret-extracted-a"
+              OPENSLOP_RUNTIME_LOCAL_BUCKET = "blob-extracted-a"
+              OPENSLOP_RUNTIME_BLOB_URL = "http://127.0.0.1:55201/storage/v1/object/public/blob-extracted-a"
+            }
+            $process = Start-ExtractedSmokeProcess $first
+            Assert-ExtractedPublicResponse (Wait-ExtractedRuntime $process) $first.OPENSLOP_RUNTIME_SUPABASE_URL $first.OPENSLOP_RUNTIME_LOCAL_BUCKET
+            Stop-ExtractedSmokeProcess $process
+            $process = $null
+
+            $second = @{
+              OPENSLOP_RUNTIME_LOCAL_MODE = "1"
+              OPENSLOP_RUNTIME_SUPABASE_URL = "http://127.0.0.1:55202"
+              OPENSLOP_RUNTIME_SUPABASE_ANON_KEY = "anon-extracted-b"
+              OPENSLOP_RUNTIME_SUPABASE_SECRET_KEY = "smoke-secret-extracted-b"
+              OPENSLOP_RUNTIME_LOCAL_BUCKET = "blob-extracted-b"
+              OPENSLOP_RUNTIME_BLOB_URL = "http://127.0.0.1:55202/storage/v1/object/public/blob-extracted-b"
+            }
+            $process = Start-ExtractedSmokeProcess $second
+            $secondResponse = Wait-ExtractedRuntime $process
+            Assert-ExtractedPublicResponse $secondResponse $second.OPENSLOP_RUNTIME_SUPABASE_URL $second.OPENSLOP_RUNTIME_LOCAL_BUCKET
+            if ($secondResponse.Content -match "55201|blob-extracted-a|anon-extracted-a") { throw "Extracted runtime reused the first configuration." }
+            Stop-ExtractedSmokeProcess $process
+            $process = $null
+
+            Clear-ExtractedRuntimeEnvironment
+            $process = Start-ExtractedSmokeProcess @{}
+            for ($attempt = 0; $attempt -lt 45; $attempt++) {
+              try {
+                $missing = Invoke-WebRequest -Uri "http://127.0.0.1:$port/api/runtime-config" -UseBasicParsing -SkipHttpErrorCheck -ErrorAction Stop
+                if ($missing.StatusCode -ne 503) { throw "Extracted runtime missing configuration did not fail closed." }
+                if ($missing.Content -match "smoke-secret|supabaseUrl|anon-extracted") { throw "Extracted 503 response exposed runtime details." }
+                break
+              } catch {
+                if ($attempt -eq 44) { throw }
+                Start-Sleep -Seconds 1
+              }
+            }
+          } finally {
+            Stop-ExtractedSmokeProcess $process
+            if ($null -ne $process -and -not $script:diagnosticWritten) {
+              Write-ExtractedDiagnostics "runtime-smoke-complete" "PASS"
+            }
+            Clear-ExtractedRuntimeEnvironment
+            if (Test-Path -LiteralPath $extractRoot) { Remove-Item -LiteralPath $extractRoot -Recurse -Force -ErrorAction SilentlyContinue }
+          }
+
+      - name: Classify artifact retention
+        id: classify_artifact
+        if: ${{ always() && inputs.upload_artifact == true && inputs.free_storage_checked == true && steps.package.outcome == 'success' && env.OPENSLOP_EXTRACTED_SECURITY_VALIDATION == 'PASS' && (steps.extracted_smoke.outcome == 'success' || steps.extracted_smoke.outcome == 'failure') }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $extractedSmokeOutcome = "${{ steps.extracted_smoke.outcome }}"
+          if ($extractedSmokeOutcome -eq "success") {
+            $classification = "VERIFIED_PRODUCTION"
+            $deploymentAllowed = $true
+          } elseif ($extractedSmokeOutcome -eq "failure") {
+            $classification = "DIAGNOSTIC_CANDIDATE_NOT_FOR_DEPLOYMENT"
+            $deploymentAllowed = $false
+          } else {
+            throw "Artifact classification requires a completed extracted smoke-test outcome."
+          }
+          $diagnosticPath = Join-Path $env:RUNNER_TEMP "openslop-extracted-runtime-diagnostics.md"
+          if (-not (Test-Path -LiteralPath $diagnosticPath -PathType Leaf)) { throw "Sanitized startup diagnostics are missing." }
+          $metadataPath = Join-Path $env:RUNNER_TEMP "openslop-artifact-classification.json"
+          $metadata = [ordered]@{
+            classification = $classification
+            deploymentAllowed = $deploymentAllowed
+            sourceCommit = "${{ github.sha }}"
+            buildId = $env:OPENSLOP_BUILD_ID
+            packageResult = $env:OPENSLOP_ARTIFACT_PACKAGE_RESULT
+            securityValidation = $env:OPENSLOP_EXTRACTED_SECURITY_VALIDATION
+            extractedSmoke = $extractedSmokeOutcome
+            zipSha256 = $env:OPENSLOP_ARTIFACT_ZIP_SHA256
+            manifestSha256 = $env:OPENSLOP_ARTIFACT_MANIFEST_SHA256
+          }
+          [System.IO.File]::WriteAllText($metadataPath, (($metadata | ConvertTo-Json -Depth 5) + [Environment]::NewLine), [System.Text.UTF8Encoding]::new($false))
+          "classification=$classification" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+          "OPENSLOP_ARTIFACT_CLASSIFICATION=$classification" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
+
+      - name: Upload retained artifact
+        id: upload
+        if: ${{ always() && inputs.upload_artifact == true && inputs.free_storage_checked == true && steps.package.outcome == 'success' && env.OPENSLOP_EXTRACTED_SECURITY_VALIDATION == 'PASS' && steps.classify_artifact.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: openslop-windows-production
+          path: |
+            ${{ runner.temp }}\openslop-windows-production.zip
+            ${{ runner.temp }}\openslop-windows-production-manifest.json
+            ${{ runner.temp }}\openslop-extracted-runtime-diagnostics.md
+            ${{ runner.temp }}\openslop-artifact-classification.json
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Record artifact upload result
+        if: always()
+        shell: pwsh
+        run: |
+          $packageOutcome = "${{ steps.package.outcome }}"
+          $extractedSmokeOutcome = "${{ steps.extracted_smoke.outcome }}"
+          $classification = $env:OPENSLOP_ARTIFACT_CLASSIFICATION
+          $uploadOutcome = "${{ steps.upload.outcome }}"
+          if ($packageOutcome -eq "success" -and $extractedSmokeOutcome -eq "success" -and $uploadOutcome -eq "success") {
+            $result = "UPLOADED_$classification"
+          } elseif ($packageOutcome -eq "success" -and $classification -eq "DIAGNOSTIC_CANDIDATE_NOT_FOR_DEPLOYMENT" -and $uploadOutcome -eq "success") {
+            $result = "UPLOADED_DIAGNOSTIC_CANDIDATE"
+          } elseif ($classification -and $uploadOutcome -eq "skipped") {
+            $result = "NOT_UPLOADED_$classification"
+          } else {
+            $result = "NOT_UPLOADED"
+          }
+          "OPENSLOP_ARTIFACT_UPLOAD_RESULT=$result" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
+
+      - name: Write build summary
+        if: always()
+        shell: pwsh
+        run: |
+          $helperPath = Join-Path (Get-Location) "scripts/cloud-artifact-packaging.ps1"
+          $durationSeconds = "unavailable"
+          if (Test-Path -LiteralPath $helperPath -PathType Leaf) {
+            try {
+              . $helperPath
+              $durationSeconds = Get-OpenSlopDurationSeconds -StartTimestamp "${{ steps.workflow_start.outputs.started_at }}" -Now ([DateTimeOffset]::UtcNow)
+            } catch {
+              $durationSeconds = "unavailable"
+            }
+          }
+          $testResults = @(
+            "npm ci: ${{ steps.install_dependencies.outcome }}",
+            "packaging fixture: ${{ steps.packaging_fixture.outcome }}",
+            "diagnostics fixture: ${{ steps.diagnostics_fixture.outcome }}",
+            "typecheck: ${{ steps.typecheck.outcome }}",
+            "focused tests: ${{ steps.focused_tests.outcome }}",
+            "full tests: ${{ steps.full_tests.outcome }}",
+            "lint: ${{ steps.lint.outcome }}",
+            "format: ${{ steps.format.outcome }}",
+            "build: ${{ steps.build.outcome }}",
+            "output validation: ${{ steps.validate_output.outcome }}",
+            "runtime smoke: ${{ steps.smoke.outcome }}",
+            "extracted artifact smoke: ${{ steps.extracted_smoke.outcome }}",
+            "artifact classification: $env:OPENSLOP_ARTIFACT_CLASSIFICATION"
+          ) -join "; "
+          $summary = @"
+          ## OpenSlop Windows production build
+          - Commit: `${{ github.sha }}`
+          - Build ID: $env:OPENSLOP_BUILD_ID
+          - Test results: $testResults
+          - Build duration: $durationSeconds seconds (approximate)
+          - ZIP size: $env:OPENSLOP_ARTIFACT_ZIP_BYTES bytes
+          - ZIP SHA-256: $env:OPENSLOP_ARTIFACT_ZIP_SHA256
+          - Manifest SHA-256: $env:OPENSLOP_ARTIFACT_MANIFEST_SHA256
+          - Artifact classification: $env:OPENSLOP_ARTIFACT_CLASSIFICATION
+          - Artifact upload result: $env:OPENSLOP_ARTIFACT_UPLOAD_RESULT
+          - Artifact upload requested: `${{ inputs.upload_artifact }}`
+          - External services: not started
+          - AI generation: not run
+          "@
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $summary.Trim() -Encoding utf8

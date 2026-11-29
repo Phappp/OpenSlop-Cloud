@@ -1,0 +1,34 @@
+import { PlaybackSpeed, Smile } from "@/components/ui/icon";
+import { z } from "zod";
+import { AttributeSchema } from "../attributes/schema";
+import {
+	nameDef,
+	trimEndDef,
+	trimStartDef,
+	volumeDef,
+} from "../attributes/common";
+import {
+	DEFAULT_TTS_EMOTION,
+	DEFAULT_TTS_SPEED,
+	TTS_EMOTIONS,
+	TTS_SPEEDS,
+} from "./enums";
+
+export const TTS_ATTRIBUTES = AttributeSchema.from([
+	nameDef,
+	{
+		key: "emotion",
+		label: "Emotion",
+		edit: { kind: "enum", value: z.enum(TTS_EMOTIONS), icon: Smile },
+		default: DEFAULT_TTS_EMOTION,
+	},
+	{
+		key: "speed",
+		label: "Speed",
+		edit: { kind: "enum", value: z.enum(TTS_SPEEDS), icon: PlaybackSpeed },
+		default: DEFAULT_TTS_SPEED,
+	},
+	volumeDef("10"),
+	trimStartDef,
+	trimEndDef,
+]);

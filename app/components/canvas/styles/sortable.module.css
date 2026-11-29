@@ -1,0 +1,68 @@
+.sortable {
+	display: flex;
+	z-index: 0;
+}
+
+.sortable > div:last-child {
+	flex: 1;
+	min-width: 0;
+	word-wrap: break-word;
+	overflow-wrap: break-word;
+}
+
+.dragOverlay > div:last-child {
+	flex: 1;
+	word-wrap: break-word;
+	overflow-wrap: break-word;
+}
+
+.dragOverlay {
+	display: flex;
+	opacity: 0.95;
+	transform: scale(1.02) rotate(0.5deg);
+	box-shadow:
+		var(--elevation-5),
+		0 0 0 1px var(--border);
+	border-radius: var(--radius-md);
+	background: var(--card);
+	padding: 4px;
+}
+
+.dragOverlay > .actions {
+	opacity: 1;
+}
+
+.actions {
+	flex: none;
+	align-items: center;
+	user-select: none;
+	margin-inline: 4px;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--duration-faster) var(--ease-casual);
+}
+
+.hoverTarget {
+	display: flex;
+}
+
+.hoverTarget > div:last-child {
+	flex: 1;
+	min-width: 0;
+	word-wrap: break-word;
+	overflow-wrap: break-word;
+}
+
+.hoverTarget:hover > .actions,
+.hoverTarget.menuOpen > .actions {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.actions button {
+	border: none;
+}
+
+.dragOverlay :global(.animate-fadeInUp) {
+	animation: none;
+}

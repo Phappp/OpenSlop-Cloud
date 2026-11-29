@@ -1,0 +1,43 @@
+import omit from "lodash/omit";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import type {
+	ModelRef,
+	VoicePreviewResponse,
+	VoiceSearchResponse,
+} from "@/lib/connectors/types";
+import { voiceSearchParamsSchema } from "@/lib/project/types";
+import { voicePreview } from "@/lib/providers/tts/voice-preview";
+import { requiredVoiceId } from "./request-schema-fields";
+import type { RouteFamily } from "./route-families";
+import { createSessionQueryRouteHandler } from "./route-handler";
+
+export const createVoiceSearchHandler = <TPicked extends ModelRef>(
+	family: RouteFamily<TPicked>,
+) =>
+	createSessionQueryRouteHandler({
+		schema: voiceSearchParamsSchema.and(family.model("tts")),
+		label: "Voice search",
+		handle: async ({ user, input }) => {
+			const tts = await family.providerFor(user.id, "tts", input);
+			const voices = await tts.search(omit(input, "provider", "model"));
+			return NextResponse.json<VoiceSearchResponse>({ voices });
+		},
+	});
+
+const previewParamsSchema = z.object({ voiceId: requiredVoiceId });
+
+export const createVoicePreviewHandler = <TPicked extends ModelRef>(
+	family: RouteFamily<TPicked>,
+) =>
+	createSessionQueryRouteHandler({
+		schema: previewParamsSchema.and(family.model("tts")),
+		label: "Voice preview",
+		handle: async ({ user, input }) => {
+			const tts = await family.providerFor(user.id, "tts", input);
+			return NextResponse.json<VoicePreviewResponse>(
+				{ preview: await voicePreview(tts, input) },
+				{ headers: { "Cache-Control": "private, max-age=3600" } },
+			);
+		},
+	});

@@ -1,0 +1,405 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_TTS_MODEL } from "@/lib/connectors/tts/models";
+import { getPromptText } from "@/lib/generation/inputs";
+import {
+	addNamedAsset,
+	addElementReferences,
+	clearDraft,
+	restoreDraft,
+	ensureAsset,
+	removeAsset,
+	removeAssets,
+	removeNamedAsset,
+	setAsset,
+	setReferenceImages,
+} from "../asset-ops";
+import {
+	namesOfKind,
+	findAsset,
+	getAssets,
+	imageAssetNamesByKind,
+	referenceUrls,
+} from "../assets";
+import { createCanvasElement } from "../create-canvas-element";
+import { flatAttributes } from "../element-attributes";
+import { getContentElements } from "../scenes";
+import type { AssetType, ContentElement, Scene } from "../types";
+import { asset, labels, makeEditor, references } from "./_assets";
+
+const PINNED = { provider: "runware", model: "Seedream 5 Lite" } as const;
+const CARTESIA = { provider: "cartesia", model: "Sonic 3.6" } as const;
+
+const speech = (id: string) => createCanvasElement("speech", { id });
+
+const scene = (id: string, ...children: ContentElement[]): Scene => ({
+	id,
+	type: "scene",
+	children,
+});
+
+const shownBy = (editor: ReturnType<typeof makeEditor>) =>
+	getContentElements(editor.children).map(getPromptText);
+
+describe("setAsset", () => {
+	it("adds a new asset at the top, ahead of the script", () => {
+		const editor = makeEditor([
+			asset("asset_avatar", { name: "Kai" }),
+			scene("s1", speech("n1")),
+		]);
+
+		setAsset(editor, "asset_style", undefined);
+
+		expect(labels(editor.children)).toEqual([
+			"asset_style",
+			"asset_avatar:Kai",
+			"s1",
+		]);
+	});
+
+	it("trims the text a new asset is given", () => {
+		const editor = makeEditor();
+
+		setAsset(editor, "asset_style", undefined, { text: "  ink wash  " });
+
+		const style = findAsset(editor.children, "asset_style");
+		expect(style && getPromptText(style)).toBe("ink wash");
+		expect(style?.children).toMatchObject([
+			{ text: "\u200B" },
+			{ text: "ink wash" },
+		]);
+	});
+
+	it("adds an asset, then updates it in place", () => {
+		const editor = makeEditor();
+
+		setAsset(editor, "asset_avatar", "Mia", {
+			attrs: PINNED,
+			text: "Brown hair",
+		});
+		setAsset(editor, "asset_avatar", "Mia", {
+			attrs: { model: "Seedream 5 Lite" },
+			text: "Red hair",
+		});
+
+		expect(getAssets(editor.children)).toHaveLength(1);
+		const avatar = findAsset(editor.children, "asset_avatar", "Mia");
+		expect(avatar).toMatchObject({
+			generationAttributes: { name: "Mia", model: "Seedream 5 Lite" },
+		});
+		expect(avatar && getPromptText(avatar)).toBe("Red hair");
+	});
+
+	it("leaves the text alone when only attributes change, and the reverse", () => {
+		const editor = makeEditor([
+			asset("asset_avatar", { name: "Mia", text: "warm" }),
+		]);
+
+		setAsset(editor, "asset_avatar", "Mia", { attrs: PINNED });
+		const afterAttrs = findAsset(editor.children, "asset_avatar", "Mia");
+		setAsset(editor, "asset_avatar", "Mia", { text: "cold" });
+		const afterText = findAsset(editor.children, "asset_avatar", "Mia");
+
+		expect(afterAttrs && getPromptText(afterAttrs)).toBe("warm");
+		expect(afterText?.generationAttributes).toEqual({ name: "Mia", ...PINNED });
+		expect(afterText && getPromptText(afterText)).toBe("cold");
+	});
+
+	it("deletes an attribute set to null or undefined", () => {
+		const editor = makeEditor([
+			asset("asset_voice", {
+				name: "Mia",
+				attrs: { gender: "feminine", accent: "british", voiceId: "v1" },
+			}),
+		]);
+
+		setAsset(editor, "asset_voice", "Mia", {
+			attrs: { accent: null, voiceId: undefined, pitch: "low" },
+		});
+
+		expect(
+			findAsset(editor.children, "asset_voice", "Mia")?.generationAttributes,
+		).toEqual({
+			name: "Mia",
+			...DEFAULT_TTS_MODEL,
+			gender: "feminine",
+			pitch: "low",
+		});
+	});
+
+	it("stamps a new asset with its default model, and keeps an existing one's", () => {
+		const editor = makeEditor(
+			[
+				asset("asset_avatar", {
+					name: "Bob",
+					attrs: { provider: "openslop", model: "Seedream 5 Lite" },
+				}),
+			],
+			{ image: PINNED, voice: CARTESIA },
+		);
+
+		setAsset(editor, "asset_avatar", "Mia", { text: "Brown hair" });
+		setAsset(editor, "asset_voice", "Mia");
+		setAsset(editor, "asset_avatar", "Bob", { text: "Red hair" });
+		setAsset(editor, "asset_style", undefined, { text: "ink wash" });
+
+		const attrs = (type: AssetType, name?: string) =>
+			findAsset(editor.children, type, name)?.generationAttributes;
+		expect(attrs("asset_avatar", "Mia")).toEqual({ name: "Mia", ...PINNED });
+		expect(attrs("asset_voice", "Mia")).toEqual({ name: "Mia", ...CARTESIA });
+		expect(attrs("asset_avatar", "Bob")).toMatchObject({
+			provider: "openslop",
+			model: "Seedream 5 Lite",
+		});
+		expect(attrs("asset_style")).toEqual({});
+	});
+});
+
+describe("setReferenceImages", () => {
+	it("holds the deduped list on one references element, kept when emptied", () => {
+		const editor = makeEditor([
+			references("https://img/x.png"),
+			scene("s1", speech("n1")),
+		]);
+
+		setReferenceImages(editor, [
+			"https://img/a.png",
+			"https://img/b.png",
+			"https://img/a.png",
+		]);
+
+		expect(labels(editor.children)).toEqual(["asset_references", "s1"]);
+		expect(referenceUrls(editor.children)).toEqual([
+			"https://img/a.png",
+			"https://img/b.png",
+		]);
+
+		setReferenceImages(editor, []);
+
+		expect(labels(editor.children)).toEqual(["asset_references", "s1"]);
+		expect(referenceUrls(editor.children)).toEqual([]);
+	});
+});
+
+describe("removeAssets", () => {
+	it("removes every asset and keeps the scenes", () => {
+		const first = scene("s1", speech("n1"));
+		const editor = makeEditor([
+			asset("asset_style", { text: "ink wash" }),
+			asset("asset_avatar", { name: "Mia" }),
+			asset("asset_voice", { name: "Mia" }),
+			asset("asset_voice", { name: "Narrator" }),
+			first,
+		]);
+
+		removeAssets(editor);
+
+		expect(editor.children).toEqual([first]);
+	});
+});
+
+describe("removeAsset and removeNamedAsset", () => {
+	const showing = (
+		type: "image" | "video",
+		id: string,
+		text: string,
+	): ContentElement => createCanvasElement(type, { id, text });
+	const makeCharacters = () =>
+		makeEditor([
+			asset("asset_style", { text: "ink wash" }),
+			asset("asset_avatar", { name: "Mia" }),
+			asset("asset_voice", { name: "Mia" }),
+			asset("asset_avatar", { name: "Bob" }),
+			asset("asset_voice", { name: "Narrator" }),
+			scene(
+				"s1",
+				showing("image", "i1", "{{Mia}} and {{Bob}}"),
+				showing("video", "v1", "{{Mia}}"),
+			),
+			scene("s2", showing("image", "i2", "{{Bob}}")),
+		]);
+
+	it("removes a character's avatar and voice, leaving every prompt that names it", () => {
+		const editor = makeCharacters();
+		const shown = shownBy(editor);
+
+		removeNamedAsset(editor, "Mia");
+
+		expect(labels(getAssets(editor.children))).toEqual([
+			"asset_style",
+			"asset_avatar:Bob",
+			"asset_voice:Narrator",
+		]);
+		expect(namesOfKind(editor.children, "character")).toEqual([
+			"Bob",
+			"Narrator",
+		]);
+		expect(shownBy(editor)).toEqual(shown);
+	});
+
+	it("restores what it removed, the character's look and voice back as they were", () => {
+		const editor = makeCharacters();
+		const before = getAssets(editor.children).map(flatAttributes);
+
+		removeNamedAsset(editor, "Mia")();
+
+		expect(getAssets(editor.children).map(flatAttributes)).toEqual(
+			expect.arrayContaining(before),
+		);
+		expect(namesOfKind(editor.children, "character")).toEqual([
+			"Mia",
+			"Bob",
+			"Narrator",
+		]);
+	});
+
+	it("removes only the avatar, so the character keeps its voice and drops out of pictures", () => {
+		const editor = makeCharacters();
+
+		removeAsset(editor, "asset_avatar", "Mia");
+
+		expect(findAsset(editor.children, "asset_voice", "Mia")).toBeDefined();
+		expect(imageAssetNamesByKind(editor.children).character).toEqual(["Bob"]);
+		expect(namesOfKind(editor.children, "character")).toContain("Mia");
+	});
+
+	it("removes an asset listed under nothing alone", () => {
+		const editor = makeCharacters();
+
+		removeAsset(editor, "asset_style");
+
+		expect(labels(getAssets(editor.children))).toEqual([
+			"asset_avatar:Mia",
+			"asset_voice:Mia",
+			"asset_avatar:Bob",
+			"asset_voice:Narrator",
+		]);
+		expect(shownBy(editor)).toEqual([
+			"{{Mia}} and {{Bob}}",
+			"{{Mia}}",
+			"{{Bob}}",
+		]);
+	});
+});
+
+describe("addNamedAsset", () => {
+	it("gives a new character a look and a voice", () => {
+		const editor = makeEditor([scene("s1", speech("n1"))]);
+
+		addNamedAsset(editor, "character", "Mia");
+
+		expect(labels(editor.children)).toEqual(
+			expect.arrayContaining(["asset_avatar:Mia", "asset_voice:Mia"]),
+		);
+	});
+
+	it("gives a new location only its image asset", () => {
+		const editor = makeEditor([scene("s1", speech("n1"))]);
+
+		addNamedAsset(editor, "location", "Mill");
+
+		expect(labels(editor.children)).toEqual(["asset_location:Mill", "s1"]);
+	});
+});
+
+describe("ensureAsset", () => {
+	it("adds an empty art style", () => {
+		const editor = makeEditor([scene("s1", speech("n1"))]);
+
+		ensureAsset(editor, "asset_style");
+
+		expect(labels(editor.children)).toEqual(["asset_style", "s1"]);
+	});
+
+	it("leaves an existing asset alone", () => {
+		const mia = asset("asset_voice", {
+			name: "Mia",
+			attrs: { gender: "feminine" },
+		});
+		const editor = makeEditor([mia]);
+
+		ensureAsset(editor, "asset_voice", "Mia");
+
+		expect(editor.children).toEqual([mia]);
+	});
+});
+
+describe("addElementReferences", () => {
+	const imageWith = (attrs: Record<string, string> = {}) =>
+		createCanvasElement("image", { id: "i1", attrs });
+	const ownReferences = (editor: ReturnType<typeof makeEditor>) =>
+		getContentElements(editor.children)[0]?.generationAttributes
+			?.referenceImagesOverride;
+
+	it("starts from the project's references while the element uses them", () => {
+		const editor = makeEditor([
+			references("https://a.png"),
+			scene("s1", imageWith()),
+		]);
+
+		addElementReferences(editor, "i1", "referenceImagesOverride", [
+			"https://b.png",
+		]);
+
+		expect(ownReferences(editor)).toBe("https://a.png,https://b.png");
+	});
+
+	it("adds to the element's own and never repeats one", () => {
+		const editor = makeEditor([
+			references("https://a.png"),
+			scene("s1", imageWith({ referenceImagesOverride: "https://b.png" })),
+		]);
+
+		addElementReferences(editor, "i1", "referenceImagesOverride", [
+			"https://b.png",
+			"https://c.png",
+		]);
+
+		expect(ownReferences(editor)).toBe("https://b.png,https://c.png");
+	});
+});
+
+describe("restoreDraft", () => {
+	const inputs = {
+		prompt: "A wizard {{Mia}}",
+		attributes: { resolution: "720p" },
+		reads: {},
+		dependencies: {},
+	};
+
+	it("puts the draft on the take's inputs", () => {
+		const editor = makeEditor([
+			asset("asset_media_image"),
+			scene("s1", speech("n1")),
+		]);
+
+		restoreDraft(editor, "asset_media_image", { inputs });
+
+		const draft = findAsset(editor.children, "asset_media_image");
+		expect(draft && getPromptText(draft)).toBe("A wizard {{Mia}}");
+		expect(draft?.generationAttributes).toEqual({ resolution: "720p" });
+	});
+});
+
+describe("clearDraft", () => {
+	it("blanks the draft's prompt and settings", () => {
+		const editor = makeEditor([
+			asset("asset_media_image"),
+			scene("s1", speech("n1")),
+		]);
+		restoreDraft(editor, "asset_media_image", {
+			inputs: {
+				prompt: "A wizard",
+				attributes: { resolution: "720p" },
+				reads: {},
+				dependencies: {},
+			},
+		});
+		const id = findAsset(editor.children, "asset_media_image")?.id ?? "";
+
+		clearDraft(editor, id);
+
+		const draft = findAsset(editor.children, "asset_media_image");
+		expect(draft && getPromptText(draft)).toBe("");
+		expect(draft?.generationAttributes ?? {}).toEqual({});
+	});
+});

@@ -1,0 +1,197 @@
+name: OpenSlop Cloud First Linux Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: GitHub-hosted standard runner label
+        required: true
+        type: choice
+        default: ubuntu-24.04-arm
+        options:
+          - ubuntu-24.04-arm
+          - ubuntu-24.04
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openslop-cloud-first-linux
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source snapshot
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Configure pinned Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.1
+          cache: npm
+
+      - name: Verify Linux runner and resource envelope
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_runner='${{ inputs.runner }}'
+          machine="$(uname -m)"
+          if [[ "$expected_runner" == "ubuntu-24.04-arm" && "$machine" != "aarch64" ]]; then
+            echo "Expected ARM64 runner but received $machine" >&2
+            exit 1
+          fi
+          if [[ "$expected_runner" == "ubuntu-24.04" && "$machine" != "x86_64" ]]; then
+            echo "Expected x64 runner but received $machine" >&2
+            exit 1
+          fi
+          echo "Runner: $expected_runner"
+          echo "Architecture: $machine"
+          echo "CPU count: $(nproc)"
+          echo "Node: $(node --version)"
+          echo "npm: $(npm --version)"
+          awk '/MemTotal|MemAvailable/ {printf "%s %.2f GB\n", $1, $2/1024/1024}' /proc/meminfo
+          df -h .
+
+      - name: Install locked dependencies once
+        shell: bash
+        run: |
+          set -euo pipefail
+          before="$(sha256sum package-lock.json | cut -d' ' -f1)"
+          npm ci --ignore-scripts --no-audit --no-fund
+          after="$(sha256sum package-lock.json | cut -d' ' -f1)"
+          [[ "$before" == "$after" ]]
+
+      - name: Verify Linux dependency resolution
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const versions = {
+            next: require("next/package.json").version,
+            react: require("react/package.json").version,
+            reactDom: require("react-dom/package.json").version,
+            remotion: require("remotion/package.json").version,
+            sharp: require("sharp").versions.sharp,
+          };
+          if (versions.next !== "16.4.6") throw new Error(`Unexpected Next.js ${versions.next}`);
+          if (versions.react !== "19.2.3" || versions.reactDom !== "19.2.3") throw new Error("Unexpected React version");
+          if (versions.remotion !== "4.0.481" || versions.sharp !== "0.35.5") throw new Error("Unexpected native dependency version");
+          const arch = process.arch;
+          const swc = arch === "arm64" ? "@next/swc-linux-arm64-gnu" : "@next/swc-linux-x64-gnu";
+          const sharp = arch === "arm64" ? "@img/sharp-linux-arm64" : "@img/sharp-linux-x64";
+          for (const packageName of [swc, sharp]) {
+            const packagePath = path.join("node_modules", ...packageName.split("/"), "package.json");
+            if (!fs.existsSync(packagePath)) throw new Error(`Missing Linux native package ${packageName}`);
+          }
+          console.log(JSON.stringify({ platform: process.platform, arch, versions, swc, sharp }));
+          NODE
+
+      - name: Focused Codex and runtime tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm exec -- vitest run \
+            __tests__/cloud-workflow.test.ts \
+            __tests__/cloud-first-linux-workflow.test.ts \
+            lib/api/providers/__tests__/codex.test.ts \
+            app/api/codex/__tests__/runtime-route.test.ts \
+            app/api/codex/__tests__/project-context-route.test.ts \
+            lib/api/__tests__/project-context.test.ts \
+            lib/api/__tests__/project-jobs.test.ts \
+            lib/codex/__tests__/app-server.test.ts \
+            lib/__tests__/runtime-config.test.ts \
+            app/api/runtime-config/__tests__/route.test.ts \
+            __tests__/next-config.test.ts
+
+      - name: Full offline test suite
+        shell: bash
+        run: npm run test:run
+
+      - name: Typecheck
+        shell: bash
+        run: npm run typecheck
+
+      - name: Lint
+        shell: bash
+        run: npm run lint
+
+      - name: Format check
+        shell: bash
+        run: npm run format:check
+
+      - name: Build production output
+        shell: bash
+        run: npm run build
+
+      - name: Validate production output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .next/BUILD_ID
+          test -d .next/server
+          test -d .next/static
+          echo "BUILD_ID=$(cat .next/BUILD_ID)"
+
+      - name: Synthetic loopback runtime smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          port=4310
+          stdout="$RUNNER_TEMP/openslop-cloud-first.stdout.log"
+          stderr="$RUNNER_TEMP/openslop-cloud-first.stderr.log"
+          body="$RUNNER_TEMP/openslop-runtime-config.json"
+          login="$RUNNER_TEMP/openslop-login.html"
+          shell="$RUNNER_TEMP/openslop-shell.html"
+          asset="$RUNNER_TEMP/openslop-asset.js"
+          export NEXT_TELEMETRY_DISABLED=1
+          export OPENSLOP_RUNTIME_LOCAL_MODE=1
+          export OPENSLOP_RUNTIME_SUPABASE_URL=http://127.0.0.1:55101
+          export OPENSLOP_RUNTIME_SUPABASE_ANON_KEY=anon-cloud-first
+          export OPENSLOP_RUNTIME_SUPABASE_SECRET_KEY=synthetic-secret-cloud-first
+          export OPENSLOP_RUNTIME_LOCAL_BUCKET=cloud-first
+          export OPENSLOP_RUNTIME_BLOB_URL=http://127.0.0.1:55101/storage/v1/object/public/cloud-first
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$port" >"$stdout" 2>"$stderr" &
+          next_pid=$!
+          cleanup() {
+            kill "$next_pid" 2>/dev/null || true
+            wait "$next_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for attempt in $(seq 1 45); do
+            if curl --silent --show-error --fail "http://127.0.0.1:$port/api/runtime-config" -o "$body"; then break; fi
+            if ! kill -0 "$next_pid" 2>/dev/null; then
+              cat "$stdout" "$stderr" >&2 || true
+              exit 1
+            fi
+            sleep 1
+            if [[ "$attempt" == "45" ]]; then
+              cat "$stdout" "$stderr" >&2 || true
+              exit 1
+            fi
+          done
+          headers="$RUNNER_TEMP/openslop-runtime-headers.txt"
+          curl --silent --show-error --fail --dump-header "$headers" "http://127.0.0.1:$port/api/runtime-config" -o "$body"
+          grep -Eiq '^cache-control:.*no-store' "$headers"
+          grep -Eiq '^x-content-type-options:.*nosniff' "$headers"
+          ! grep -Fq 'synthetic-secret-cloud-first' "$body"
+          grep -Fq 'http://127.0.0.1:55101' "$body"
+          grep -Fq 'cloud-first' "$body"
+          login_code="$(curl --silent --show-error --output "$login" --write-out '%{http_code}' "http://127.0.0.1:$port/login")"
+          [[ "$login_code" == "200" || "$login_code" == "3"* ]]
+          shell_code="$(curl --silent --show-error --output "$shell" --write-out '%{http_code}' "http://127.0.0.1:$port/")"
+          [[ "$shell_code" == "200" || "$shell_code" == "3"* ]]
+          build_id="$(cat .next/BUILD_ID)"
+          grep -Fq "/_next/static/$build_id/" "$login"
+          js_path="$(grep -oE '/_next/static/[^" ]+\.js' "$login" | head -n 1)"
+          test -n "$js_path"
+          curl --silent --show-error --fail "http://127.0.0.1:$port$js_path" -o "$asset"
+          test -s "$asset"
+          if [[ -f public/grain.png ]]; then curl --silent --show-error --fail "http://127.0.0.1:$port/grain.png" -o /dev/null; fi
+          ! grep -Fq 'synthetic-secret-cloud-first' "$login"
+          ! grep -Fq 'synthetic-secret-cloud-first' "$shell"
+          echo "Runtime configuration, login, shell, BUILD_ID and static asset checks passed."

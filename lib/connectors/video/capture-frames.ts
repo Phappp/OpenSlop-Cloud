@@ -1,0 +1,85 @@
+import {
+	ALL_FORMATS,
+	CanvasSink,
+	Input,
+	UrlSource,
+	type WrappedCanvas,
+} from "mediabunny";
+import zipObject from "lodash/zipObject";
+import { memoAsync } from "@/lib/memo-async";
+import { uploadFile } from "@/lib/upload/upload-file";
+import { FRAMES, FRAME_KEYS, type FrameKey } from "./start-frame";
+
+const JPEG_QUALITY = 0.92;
+
+const PREVIEW_VIDEOS_KEPT = 40;
+
+export type Frames = Record<FrameKey, Blob>;
+
+const toJpeg = (canvas: HTMLCanvasElement): Promise<Blob> =>
+	new Promise((resolve, reject) =>
+		canvas.toBlob(
+			(blob) =>
+				blob ? resolve(blob) : reject(new Error("Could not encode the frame")),
+			"image/jpeg",
+			JPEG_QUALITY,
+		),
+	);
+
+async function decodeFrames(
+	videoUrl: string,
+	endSec?: number,
+): Promise<Frames> {
+	const input = new Input({
+		source: new UrlSource(videoUrl),
+		formats: ALL_FORMATS,
+	});
+	try {
+		const track = await input.getPrimaryVideoTrack();
+		if (!track) throw new Error("The video has no picture to take frames from");
+		const [start, mediaEnd] = await Promise.all([
+			track.getFirstTimestamp(),
+			track.computeDuration(),
+		]);
+		const end = Math.min(mediaEnd, start + (endSec ?? Infinity));
+		const frames: WrappedCanvas[] = [];
+		for await (const frame of new CanvasSink(track).canvasesAtTimestamps(
+			FRAME_KEYS.map((key) => start + (end - start) * FRAMES[key].at),
+		)) {
+			if (!frame) throw new Error("Could not decode the video's frames");
+			frames.push(frame);
+		}
+		const jpegs = await Promise.all(
+			frames.map(({ canvas }) => toJpeg(canvas as HTMLCanvasElement)),
+		);
+		return zipObject(FRAME_KEYS, jpegs) as Frames;
+	} finally {
+		input.dispose();
+	}
+}
+
+/** Browser only. A hosted video never changes, so each cut of it is decoded once while it is among the latest. */
+export const previewFrames = memoAsync(
+	decodeFrames,
+	(videoUrl: string, endSec?: number) => `${endSec ?? ""}@${videoUrl}`,
+	{ max: PREVIEW_VIDEOS_KEPT },
+);
+
+const uploadFrame = memoAsync(
+	async (videoUrl: string, key: FrameKey, endSec?: number): Promise<string> => {
+		const jpeg = (await previewFrames(videoUrl, endSec))[key];
+		return uploadFile(
+			"image",
+			new File([jpeg], `frame-${key}.jpg`, { type: jpeg.type }),
+		);
+	},
+	(videoUrl, key, endSec) => `${key}:${endSec ?? ""}@${videoUrl}`,
+);
+
+/** Browser only. */
+export const captureFrames = (
+	videoUrl: string,
+	keys: readonly FrameKey[],
+	endSec?: number,
+): Promise<string[]> =>
+	Promise.all(keys.map((key) => uploadFrame(videoUrl, key, endSec)));

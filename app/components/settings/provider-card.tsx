@@ -1,0 +1,304 @@
+"use client";
+
+import {
+	useEffect,
+	useRef,
+	useState,
+	useTransition,
+	type ReactNode,
+} from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import {
+	AlertCircle,
+	AlertCircleFilled,
+	CheckCircle,
+	CreditCard,
+	Hourglass,
+	Pencil,
+	RefreshCw,
+	Trash2,
+} from "@/components/ui/icon";
+import { Spinner } from "@/components/ui/spinner";
+import { Tile } from "@/components/ui/tile";
+import { ProviderIcon } from "@/app/components/models/provider-icon";
+import { useProviderKey } from "@/app/components/models/use-provider-keys";
+import {
+	MANAGED_PROVIDER,
+	PROVIDER_CATALOG,
+	type BYOKProvider,
+} from "@/lib/connectors/provider-catalog";
+import type { KeyStatus } from "@/lib/connectors/provider-key";
+import type { Provider } from "@/lib/connectors/types";
+import { scrollIntoContainer } from "@/lib/components/scroll-into-container";
+import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { toastError } from "@/lib/toast-error";
+import { useAccount } from "@/lib/user/use-account";
+import { balanceLevel } from "@/lib/user/balance";
+import { useBalance } from "@/lib/user/use-balance";
+import { UsdAmount } from "../usd-amount";
+import { ProviderKeyForm } from "./provider-key-form";
+
+const KEY_STATUS = {
+	valid: { variant: "default", Icon: CheckCircle, label: "Connected" },
+	invalid: { variant: "tertiary", Icon: AlertCircle, label: "Not working" },
+	unverified: { variant: "caution", Icon: Hourglass, label: "Unverified" },
+} as const;
+
+function KeyStatusBadge({ status }: { status: KeyStatus }) {
+	const { variant, Icon, label } = KEY_STATUS[status];
+	return (
+		<Badge variant={variant}>
+			<Icon />
+			{label}
+		</Badge>
+	);
+}
+
+const BALANCE_LEVEL = {
+	ok: { variant: "muted", Icon: CreditCard, label: "Balance" },
+	low: { variant: "indicator", Icon: AlertCircleFilled, label: "Low balance" },
+	empty: {
+		variant: "indicator",
+		Icon: AlertCircleFilled,
+		label: "No balance left",
+	},
+} as const;
+
+function BalanceBadge() {
+	const usd = useBalance();
+	const { variant, Icon, label } =
+		BALANCE_LEVEL[usd === undefined ? "ok" : balanceLevel(usd)];
+	return (
+		<Badge variant={variant} className="ml-auto">
+			<Icon />
+			<span className="sr-only">{label}:</span>
+			<UsdAmount usd={usd} />
+		</Badge>
+	);
+}
+
+function ProviderHeading({
+	provider,
+	children,
+}: {
+	provider: Provider;
+	children: ReactNode;
+}) {
+	return (
+		<div className="flex items-center gap-2.5">
+			<ProviderIcon provider={provider} size={20} />
+			<p className="truncate text-label font-medium text-foreground">
+				{PROVIDER_CATALOG[provider].name}
+			</p>
+			{children}
+		</div>
+	);
+}
+
+export function HostedProviderCard() {
+	return (
+		<Tile>
+			<ProviderHeading provider={MANAGED_PROVIDER}>
+				<KeyStatusBadge status="valid" />
+				<BalanceBadge />
+			</ProviderHeading>
+		</Tile>
+	);
+}
+
+type CodexStatusView = {
+	installed: boolean;
+	version: string | null;
+	authenticated: boolean;
+	imageGeneration: boolean;
+	error?: string;
+};
+
+export function CodexProviderCard() {
+	const [status, setStatus] = useState<CodexStatusView | null>(null);
+	const [refreshing, startRefreshing] = useTransition();
+
+	const refresh = () =>
+		startRefreshing(async () => {
+			try {
+				const response = await fetch("/api/codex/status", {
+					cache: "no-store",
+				});
+				if (!response.ok) throw new Error("Codex status request failed");
+				setStatus((await response.json()) as CodexStatusView);
+			} catch (cause) {
+				setStatus({
+					installed: false,
+					version: null,
+					authenticated: false,
+					imageGeneration: false,
+					error: cause instanceof Error ? cause.message : "Status unavailable",
+				});
+			}
+		});
+
+	useEffect(() => {
+		refresh();
+	}, []);
+
+	const ready =
+		status?.installed && status.authenticated && status.imageGeneration;
+
+	return (
+		<Tile className="gap-3">
+			<ProviderHeading provider="codex">
+				<Badge variant={ready ? "success" : "caution"}>
+					{ready ? <CheckCircle /> : <AlertCircle />}
+					{ready ? "Ready" : "Needs attention"}
+				</Badge>
+			</ProviderHeading>
+			<p className="text-label text-muted-foreground">
+				Runs the built-in image_gen tool through your authenticated local Codex
+				CLI. No OpenAI API key is stored or required by this provider.
+			</p>
+			<div className="flex flex-wrap items-center gap-2 text-label-xs text-muted-foreground">
+				<span>
+					{status?.version
+						? `Codex CLI ${status.version}`
+						: "Codex CLI not checked"}
+				</span>
+				{status?.authenticated && <span>· ChatGPT login active</span>}
+				{status?.imageGeneration && <span>· image_generation enabled</span>}
+			</div>
+			{status?.error && (
+				<p className="text-label-xs text-destructive">{status.error}</p>
+			)}
+			<div className="flex flex-wrap items-center gap-2">
+				<Button
+					size="sm"
+					variant="secondary"
+					disabled={refreshing}
+					onClick={refresh}
+				>
+					{refreshing ? <Spinner /> : <RefreshCw />}
+					{refreshing ? "Checking…" : "Refresh status"}
+				</Button>
+				<Button
+					size="sm"
+					variant="ghost"
+					disabled={refreshing}
+					onClick={refresh}
+				>
+					Test connection
+				</Button>
+				{!status?.authenticated && (
+					<span className="text-label-xs text-muted-foreground">
+						Sign in locally with <code>codex login</code>, then refresh.
+					</span>
+				)}
+			</div>
+		</Tile>
+	);
+}
+
+export function ProviderCard({
+	provider,
+	selected = false,
+	onDismissed,
+}: {
+	provider: BYOKProvider;
+	selected?: boolean;
+	/** The link that opened this row is spent: saved, cancelled, or key removed. */
+	onDismissed: () => void;
+}) {
+	const meta = PROVIDER_CATALOG[provider];
+	const key = useProviderKey(provider);
+	const testKey = useAccount((state) => state.testKey);
+	const removeKey = useAccount((state) => state.removeKey);
+
+	const [editing, setEditing] = useState(selected || !key);
+	const [removing, setRemoving] = useState<BYOKProvider>();
+	const [testing, startTesting] = useTransition();
+	const card = useRef<HTMLDivElement>(null);
+
+	const done = () => {
+		setEditing(false);
+		onDismissed();
+	};
+
+	const test = () =>
+		startTesting(async () => {
+			try {
+				await testKey(provider);
+			} catch (cause) {
+				toastError(cause);
+			}
+		});
+
+	// A link that names a provider has to land on it, not at the top of a list
+	// it happens to be in.
+	useEffect(() => {
+		if (selected && card.current) scrollIntoContainer(card.current, "center");
+	}, [selected]);
+
+	if (!key && !editing) return null;
+
+	return (
+		<Tile ref={card} className={cn("gap-2", selected && "ring-1 ring-accent")}>
+			<ProviderHeading provider={provider}>
+				{key && (
+					<>
+						<KeyStatusBadge status={key.status} />
+						<p className="ml-auto text-label-xs text-muted-foreground">
+							{`••••${key.last4} · added ${formatDate(key.createdAt)}`}
+						</p>
+					</>
+				)}
+			</ProviderHeading>
+
+			{editing ? (
+				<ProviderKeyForm provider={provider} onSaved={done} onCancel={done} />
+			) : (
+				key && (
+					<div className="flex flex-wrap items-center gap-2">
+						<Button
+							size="sm"
+							variant="generate"
+							disabled={testing}
+							onClick={test}
+						>
+							{testing ? <Spinner /> : <RefreshCw />}
+							{testing ? "Testing…" : "Test"}
+						</Button>
+						<Button
+							size="sm"
+							variant="generate"
+							onClick={() => setEditing(true)}
+						>
+							<Pencil />
+							Replace key
+						</Button>
+						<Button
+							size="sm"
+							variant="destructive"
+							className="ml-auto"
+							onClick={() => setRemoving(provider)}
+						>
+							<Trash2 />
+							Delete key
+						</Button>
+					</div>
+				)
+			)}
+
+			<ConfirmDeleteDialog
+				target={removing}
+				onClose={() => setRemoving(undefined)}
+				title={() => `Delete your ${meta.name} key?`}
+				description={`Models served by ${meta.name} stop being available until you add a new key.`}
+				actionLabel="Delete key"
+				onConfirm={(target) =>
+					void removeKey(target).then(onDismissed).catch(toastError)
+				}
+			/>
+		</Tile>
+	);
+}

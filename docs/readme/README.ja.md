@@ -1,0 +1,226 @@
+<p align="center">
+  <img src="../../assets/openslop-lockup-animated-light.svg#gh-light-mode-only" alt="OpenSlop" width="560">
+  <img src="../../assets/openslop-lockup-animated-dark.svg#gh-dark-mode-only" alt="OpenSlop" width="560">
+</p>
+
+<p align="center"><b>オープンソースの AI 制作スタジオ。</b><br>チャットするだけで、映画、シリーズ、オーディオブック、ミュージックビデオ、ドキュメンタリー、ドラマなどが完成。</p>
+
+<p align="center">
+  <a href="https://openslop.ai"><img src="https://img.shields.io/badge/status-private%20beta-6b6bcf?style=flat" alt="ステータス: プライベートベータ"></a>
+  <a href="local-mode.ja.md"><img src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Windows%20%7C%20Linux-555555?style=flat" alt="macOS、Windows、Linux で動作"></a>
+  <a href="https://github.com/openslop/openslop/actions/workflows/ci.yml?query=branch%3Amaster"><img src="https://github.com/openslop/openslop/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat" alt="ライセンス: Apache-2.0"></a>
+  <a href="https://nextjs.org"><img src="https://img.shields.io/badge/Next.js-16-black?style=flat&logo=next.js" alt="Next.js 16"></a>
+  <a href="https://react.dev"><img src="https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=white" alt="React 19"></a>
+  <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat&logo=typescript&logoColor=white" alt="TypeScript 5"></a>
+  <a href="https://supabase.com"><img src="https://img.shields.io/badge/Supabase-3ECF8E?style=flat&logo=supabase&logoColor=white" alt="Supabase"></a>
+  <a href="https://tailwindcss.com"><img src="https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4"></a>
+  <a href="https://discord.gg/zeP5482ced"><img src="https://img.shields.io/badge/Discord-Join-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord"></a>
+</p>
+
+<p align="center">
+  <sub><a href="../../README.md">English</a> · <a href="README.zh-CN.md">中文</a> · 日本語 · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.pt.md">Português</a></sub>
+</p>
+
+<p align="center">
+  <a href="https://openslop.ai"><b>openslop.ai</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://app.openslop.ai">app.openslop.ai</a>
+</p>
+
+<p align="center">
+  <img src="../../assets/openslop-hero-dark.svg" alt="OpenSlop - あなたの無料 AI 動画クリエイター" width="100%">
+</p>
+
+---
+
+> **プライベートベータ。** 今は招待制です。
+> [openslop.ai でウェイトリストに登録](https://openslop.ai)するか、[ローカルモード](local-mode.ja.md)で今日から自分のパソコンで使えます。
+
+## 概要
+
+OpenSlop は、お気に入りの AI ツールをすべてひとつのワークフローにつなぎます。10個のタブを行き来しなくても、数分で見栄えのいい動画が作れます。あなたは AI アカウントを持ち寄り、OpenSlop はワークフローを持ち寄る。それだけです。
+
+ブラウザで動くので、インストールするものはありません。オープンソースで、ずっと無料。Meta、Google、Stripe、Dropbox 出身のエンジニアが作っています。
+
+## はじめ方
+
+OpenSlop の使い方は 2 つあります。
+
+- **オンライン**：[app.openslop.ai](https://app.openslop.ai) で使えます。インストールは不要です。今は招待制なので、[ウェイトリストに登録](https://openslop.ai)してください。
+- **ローカルモード**：自分のパソコンで動かします。[セットアップガイドを見る →](local-mode.ja.md)
+
+コードに手を入れるなら、[CONTRIBUTING.md](../../CONTRIBUTING.md#setup) で開発環境を用意してください。
+
+## 機能
+
+<table>
+<tr>
+<td width="50%" valign="middle">
+
+### 動画を説明する
+
+一行だけ打ちます。16:9 か 9:16、言語、モデル、長さを選ぶか、すでにある台本を貼り付けます。ひと押しほしいときは、7つのテンプレートがあります。
+
+[コンポーザー →](../../app/components/copilot/composer-copilot.tsx)
+
+</td>
+<td width="50%">
+  <img src="../../assets/features/describe-dark.svg" alt="プロンプト欄がアイデアの例を順に見せ、そのあと一行が打ち込まれて送信される" width="100%">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### Sloppy が一緒に書く
+
+コパイロットは左のパネルにいます。台本を読み、話の骨組みを作り、シーンを書き、動画カードをセリフに合わせます。やったことはすべて、見ている間にキャンバスに現れます。
+
+[ターンの仕組み →](../../ARCHITECTURE.md#sloppy)
+
+</td>
+<td width="50%">
+  <img src="../../assets/features/sloppy-dark.svg" alt="Sloppy が考え、読み、骨組みを作り、台本を書き、シーンがキャンバスに現れる" width="100%">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### プロンプト欄ではなく、ストーリーボード
+
+どのシーンもカードの束です: 音声、画像、動画、効果音、音楽。どのプロンプトも編集でき、カードごとにモデルを選び、ドラッグで並べ替え、ホバーした場所に挿入できます。
+
+[ドキュメントモデル →](../../lib/canvas)
+
+</td>
+<td width="50%">
+  <img src="../../assets/features/canvas-dark.svg" alt="行にホバーすると6種類の要素の挿入メニューが開き、新しい Sound カードが現れる" width="100%">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### ワンクリックですべて生成
+
+Generate all（すべて生成）は、すべての要素をキューに入れ、依存するものを先に走らせます: シーンが続きとして使う動画カードをそのシーンの前に、それが登場する画像の前にアバターを。あとでプロンプトを変えると、カードが **Stale**（古い）と、その理由を示します。
+
+[生成グラフ →](../../ARCHITECTURE.md#canvas-and-generation)
+
+</td>
+<td width="50%">
+  <img src="../../assets/features/generate-dark.svg" alt="Generate all がキューを走らせ、プレビューが埋まり、編集されたプロンプトが理由つきで stale と印される" width="100%">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### プレイヤーとタイムライン
+
+埋まっていくカットを、単語ごとの字幕つきで見られます。下には4つのレーン: 映像、声、効果音、音楽。ルーラーをスクラブし、シーン単位で飛び、ストーリーボードの帯に切り替えられます。
+
+[プレイヤー →](../../app/components/player)
+
+</td>
+<td width="50%">
+  <img src="../../assets/features/timeline-dark.svg" alt="プレイヤーが単語ごとの字幕つきで再生され、再生ヘッドが4レーンのタイムラインを掃いていく" width="100%">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### 自分のキーを持ち込む
+
+ホストされたモデルはアカウントについてきます。Anthropic、Runware、Cartesia、ElevenLabs のキーを貼り付けると、そのモデルがすべての選択肢に現れます。キーは Supabase Vault に置かれ、ブラウザには決して届きません。
+
+[モデルとプロバイダーキー →](../../ARCHITECTURE.md#models-and-keys)
+
+</td>
+<td width="50%">
+  <img src="../../assets/features/providers-dark.svg" alt="Cartesia のキーが貼り付けられて検証され、Unverified から Connected に変わる" width="100%">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### 自分のパソコンで動かす
+
+自分の Mac、Windows、Linux のパソコンで OpenSlop を動かせます。プロジェクトと動画は手元に残ります。
+
+[ローカルモード →](local-mode.ja.md)
+
+</td>
+<td width="50%">
+  <img src="../../assets/features/local-dark.svg" alt="ターミナルで npm run local を実行すると、OpenSlop が localhost:3000 で開き、このパソコンに保存されたプロジェクトが表示される" width="100%">
+</td>
+</tr>
+</table>
+
+**ほかにも入っています:**
+
+- **[字幕](../../app/components/canvas/panel/captions-panel.tsx)** — 6つのプリセット、12のフォント、単語ごとか行ごとの表示。色、縁取り、位置はすべて自由に変えられます。
+- **[最大 4K で書き出し](../../app/components/player/export-button.tsx)** — Remotion Lambda 上で並列のチャンクにしてレンダリングし、MP4 を渡します。
+- **[バージョン履歴](../../app/components/canvas/panel/canvas-history-panel.tsx)** — 作業中に自動保存され、チェックポイントにまとめられます。どのバージョンでも見て、戻せます。
+- **[キャラクターとアートスタイル](../../app/components/canvas/elements/asset-strip.tsx)** — キャラクターに一度名前をつければ、すべての画像、セリフ、アバターが一貫します。
+- **[テンプレート](../../lib/templates/templates.ts)** — POV Life、Sleep Story、True Crime など。それぞれがスタイル、キャラクター、長さの種になります。
+- **[開発用のモック](../../.env.example)** — プロバイダーのキーを未設定のままにすると、その呼び出しは用意された結果に切り替わるので、お金をかけずに開発できます。
+
+## 技術スタック
+
+| レイヤー       | 技術                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| フレームワーク | [Next.js 16](https://nextjs.org)（App Router）                                                               |
+| 言語           | [TypeScript 5](https://www.typescriptlang.org)                                                               |
+| UI             | [React 19](https://react.dev)、[Tailwind CSS 4](https://tailwindcss.com)、[shadcn/ui](https://ui.shadcn.com) |
+| 認証 + DB      | [Supabase](https://supabase.com)（Auth、Postgres、RLS）                                                      |
+| 動画           | [Remotion 4](https://remotion.dev)（コンポジション、レンダリング、プレイヤー）                               |
+| ストレージ     | [Vercel Blob](https://vercel.com/docs/storage/vercel-blob)（生成したアセットの保存先）                       |
+| アイコン       | 自前のマスク SVG セット（`components/ui/icon.tsx` + `components/ui/icons/`）。アイコンの依存なし             |
+
+## プロジェクト構成
+
+コードの構成とレイヤーの関わり方は [`ARCHITECTURE.md`](../../ARCHITECTURE.md#project-structure) を見てください。
+
+## スクリプト
+
+| コマンド                  | すること                                                    |
+| ------------------------- | ----------------------------------------------------------- |
+| `npm run dev`             | 開発サーバーを起動                                          |
+| `npm run local`           | ローカルモードで起動                                        |
+| `npm run build`           | 本番ビルド                                                  |
+| `npm run lint`            | ESLint                                                      |
+| `npm run format:check`    | Prettier のチェック                                         |
+| `npm run typecheck`       | TypeScript のチェック                                       |
+| `npm run knip`            | デッドコードのチェック                                      |
+| `npm run test:run`        | テストを一回実行（Vitest）                                  |
+| `npm run test:e2e`        | スモークテスト（Playwright）                                |
+| `npm run db:push`         | マイグレーションをリンク済みの Supabase プロジェクトに push |
+| `npm run remotion:studio` | Remotion Studio を開く                                      |
+
+## コントリビュート
+
+コントリビューション歓迎です。セットアップ、チェックの順番、PR で見ているポイントは [`CONTRIBUTING.md`](../../CONTRIBUTING.md) を見てください。
+
+## コミュニティ
+
+<p align="center">
+  <a href="https://discord.gg/zeP5482ced"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord コミュニティに参加"></a>
+</p>
+
+質問、アイデア、ただ遊びに来たいだけでも。[Discord に参加](https://discord.gg/zeP5482ced)するか、[メールをください](mailto:hi@openslop.ai)。
+
+コミュニティの全員に、[行動規範](../../CODE_OF_CONDUCT.md)を守ることを求めます。問題を報告するには、[hi@openslop.ai](mailto:hi@openslop.ai) にメールしてください。
+
+<a href="https://github.com/openslop/openslop/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=openslop/openslop" alt="OpenSlop のコントリビューター">
+</a>
+
+## スター履歴
+
+<p align="center">
+  <a href="https://api.star-history.com/svg?repos=openslop/openslop&type=Date#gh-light-mode-only"><img src="https://api.star-history.com/svg?repos=openslop/openslop&type=Date#gh-light-mode-only" alt="openslop/openslop の GitHub スター履歴グラフ" width="880"></a>
+  <a href="https://api.star-history.com/svg?repos=openslop/openslop&type=Date&theme=dark#gh-dark-mode-only"><img src="https://api.star-history.com/svg?repos=openslop/openslop&type=Date&theme=dark#gh-dark-mode-only" alt="openslop/openslop の GitHub スター履歴グラフ" width="880"></a>
+</p>
+
+## ライセンス
+
+[Apache License 2.0](../../LICENSE) のもとでライセンスされています。

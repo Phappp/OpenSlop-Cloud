@@ -1,0 +1,33 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const workflow = readFileSync(
+	".github/workflows/openslop-cloud-first-linux.yml",
+	"utf8",
+);
+
+describe("Cloud First Linux workflow", () => {
+	it("is manual-only, bounded, and uses standard Linux runners", () => {
+		expect(workflow).toContain("workflow_dispatch:");
+		expect(workflow).toContain("ubuntu-24.04-arm");
+		expect(workflow).toContain("ubuntu-24.04");
+		expect(workflow).toContain("timeout-minutes: 45");
+		expect(workflow).toContain("permissions:");
+		expect(workflow).toContain("contents: read");
+		expect(workflow).not.toContain("actions/upload-artifact");
+	});
+
+	it("uses locked offline-safe validation and synthetic runtime smoke tests", () => {
+		expect(workflow).toContain("npm ci --ignore-scripts --no-audit --no-fund");
+		expect(workflow).toContain("npm run test:run");
+		expect(workflow).toContain("npm run typecheck");
+		expect(workflow).toContain("npm run build");
+		expect(workflow).toContain(
+			"OPENSLOP_RUNTIME_SUPABASE_SECRET_KEY=synthetic-secret-cloud-first",
+		);
+		expect(workflow).toContain("NEXT_TELEMETRY_DISABLED=1");
+		expect(workflow).toContain("port=4310");
+		expect(workflow).not.toContain("SUPABASE_SECRET_KEY:");
+		expect(workflow).not.toContain("OPENAI_API_KEY:");
+	});
+});
