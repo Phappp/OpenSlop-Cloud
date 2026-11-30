@@ -158,7 +158,8 @@ export async function runArm64RemotionSmoke({
 			"remotion",
 			"compositions",
 			bundle,
-			"--log=error",
+			`--browser-executable=${browser}`,
+			"--log=info",
 		]);
 		if (
 			!`${compositions.stdout}\n${compositions.stderr}`.includes(
