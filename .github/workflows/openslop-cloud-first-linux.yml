@@ -105,6 +105,116 @@ jobs:
           ffprobe -version | sed -n '1p'
           chromium --version
 
+      - name: Verify official ARM64 Codex CLI and app-server protocol
+        if: ${{ inputs.runner == 'ubuntu-24.04-arm' }}
+        shell: bash
+        env:
+          CODEX_VERSION: 0.164.0
+          CODEX_ARCHIVE_SHA256: 29a507a2a3fd8f6cd94b96b762d281d299d15d7902dee6132d314b78cf9108eb
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/codex-${CODEX_VERSION}.tar.gz"
+          extract_root="$RUNNER_TEMP/codex-${CODEX_VERSION}"
+          codex_path="$RUNNER_TEMP/codex"
+          codex_home="$RUNNER_TEMP/codex-home"
+          mkdir -p "$extract_root" "$codex_home"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/openai/codex/releases/download/rust-v${CODEX_VERSION}/codex-aarch64-unknown-linux-musl.tar.gz" \
+            --output "$archive"
+          printf '%s  %s\n' "$CODEX_ARCHIVE_SHA256" "$archive" | sha256sum --check -
+          tar -xzf "$archive" --directory "$extract_root"
+          candidate="$(find "$extract_root" -type f -name 'codex-aarch64-unknown-linux-musl' -print -quit)"
+          test -n "$candidate"
+          install -m 0755 "$candidate" "$codex_path"
+          file "$codex_path"
+          file "$codex_path" | grep -E 'ARM aarch64|aarch64'
+          "$codex_path" --version
+          "$codex_path" --help >/dev/null
+          "$codex_path" exec --help >/dev/null
+          "$codex_path" app-server --help >/dev/null
+          CODEX_BIN="$codex_path" CODEX_HOME="$codex_home" node --input-type=module <<'NODE'
+          import { spawn } from "node:child_process";
+
+          const env = { ...process.env };
+          for (const name of ["OPENAI_API_KEY", "CODEX_ACCESS_TOKEN", "ACCESS_TOKEN"]) {
+            delete env[name];
+          }
+          const child = spawn(
+            process.env.CODEX_BIN,
+            ["app-server", "--listen", "stdio://"],
+            { env, stdio: ["pipe", "pipe", "pipe"] },
+          );
+          let buffer = "";
+          let stderr = "";
+          let initialized = false;
+          let settled = false;
+
+          const result = await new Promise((resolve, reject) => {
+            const finish = (error, value) => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timeout);
+              if (error) {
+                child.kill("SIGTERM");
+                reject(error);
+              }
+              else resolve(value);
+            };
+            const timeout = setTimeout(() => {
+              child.kill("SIGTERM");
+              finish(new Error("Codex app-server initialize probe timed out"));
+            }, 15_000);
+            child.on("error", (error) => finish(error));
+            child.on("close", (code) => {
+              if (initialized) finish(null, { initialized: true, code });
+              else finish(new Error(`Codex app-server exited before initialize: ${code}; ${stderr.slice(0, 500)}`));
+            });
+            child.stderr.on("data", (chunk) => {
+              stderr += chunk.toString();
+            });
+            child.stdout.on("data", (chunk) => {
+              buffer += chunk.toString();
+              let newline = buffer.indexOf("\n");
+              while (newline >= 0) {
+                const line = buffer.slice(0, newline).trim();
+                buffer = buffer.slice(newline + 1);
+                if (line) {
+                  let message;
+                  try {
+                    message = JSON.parse(line);
+                  } catch {
+                    finish(new Error("Codex app-server emitted invalid JSON"));
+                    return;
+                  }
+                  if (message.id === 1) {
+                    if (message.error || !message.result) {
+                      finish(new Error("Codex app-server initialize returned an error"));
+                      return;
+                    }
+                    initialized = true;
+                    console.log("Codex app-server initialize handshake passed");
+                    child.stdin.write(JSON.stringify({ method: "initialized" }) + "\n");
+                    child.stdin.end();
+                    setTimeout(() => child.kill("SIGTERM"), 2_000).unref();
+                  }
+                }
+                newline = buffer.indexOf("\n");
+              }
+            });
+            child.stdin.write(
+              JSON.stringify({
+                id: 1,
+                method: "initialize",
+                params: {
+                  clientInfo: { name: "openslop-ci", title: "OpenSlop CI", version: "0.0.0" },
+                  capabilities: { experimentalApi: false },
+                },
+              }) + "\n",
+            );
+          });
+          console.log(JSON.stringify(result));
+          NODE
+
       - name: Focused Codex and runtime tests
         shell: bash
         run: |
@@ -216,6 +326,46 @@ jobs:
             ffprobe -version | sed -n "1p"
             chromium --version
           '
+
+      - name: Run bounded media fixtures inside non-root ARM64 image
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_fixture() {
+            local name="$1"
+            local log="$2"
+            local script="$3"
+            docker rm -f "$name" >/dev/null 2>&1 || true
+            docker run \
+              --name "$name" \
+              --cpus=2 \
+              --memory=10g \
+              --pids-limit=256 \
+              --user 1001:1001 \
+              --env HOME=/tmp/openslop-home \
+              --env REMOTION_BROWSER_EXECUTABLE_PATH=/usr/bin/chromium \
+              --entrypoint sh \
+              "$OPENSLOP_CLOUD_IMAGE_TAG" \
+              -c "mkdir -p \"\$HOME\" && node /app/$script; status=\$?; node --input-type=module -e 'import fs from \"node:fs\"; const leftovers = fs.readdirSync(\"/proc\").filter((entry) => /^\\d+$/.test(entry)).map((pid) => { try { return [pid, fs.readFileSync(\`/proc/\${pid}/comm\`, \"utf8\").trim()]; } catch { return null; } }).filter((entry) => entry && /^(ffmpeg|ffprobe|chromium|chrome)/i.test(entry[1])).map(([pid, name]) => \`\${pid}:\${name}\`); if (leftovers.length) { console.error(\`orphaned media processes: \${leftovers.join(\",\")}\`); process.exit(1); }'; cleanup=\$?; exit \$((status || cleanup))" \
+              >"$log" 2>&1 &
+            local docker_pid=$!
+            while kill -0 "$docker_pid" 2>/dev/null; do
+              docker stats --no-stream --format "${name} memory={{.MemUsage}} pids={{.PIDs}}" "$name" 2>/dev/null || true
+              sleep 2
+            done
+            set +e
+            wait "$docker_pid"
+            local status=$?
+            set -e
+            docker stats --no-stream --format "${name} final-memory={{.MemUsage}} pids={{.PIDs}}" "$name" 2>/dev/null || true
+            docker inspect --format "${name} exit={{.State.ExitCode}} status={{.State.Status}}" "$name" || true
+            cat "$log"
+            docker rm -f "$name" >/dev/null 2>&1 || true
+            return "$status"
+          }
+          run_fixture openslop-cloud-first-media "$RUNNER_TEMP/openslop-media.log" scripts/arm64-media-smoke.mjs
+          run_fixture openslop-cloud-first-remotion "$RUNNER_TEMP/openslop-remotion.log" scripts/arm64-remotion-smoke.mjs
 
       - name: Start synthetic ARM64 container
         if: ${{ success() }}

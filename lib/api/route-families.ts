@@ -34,6 +34,7 @@ export type RouteFamily<TPicked extends ModelRef> = {
 		userId: string,
 		type: K,
 		picked: TPicked,
+		scope?: import("@/lib/workers/codex/worker").CodexJobScope,
 	) => Promise<Providers[K]>;
 	recordSpend: (
 		userId: string,
@@ -70,8 +71,8 @@ export const BYOK: RouteFamily<BYOKModelRef> = {
 export const LOCAL: RouteFamily<ModelRef> = {
 	createHandler: createSessionRouteHandler,
 	model: localModel,
-	providerFor: (userId, type, picked) =>
-		codexProviderFor(userId, type, picked.model),
+	providerFor: (userId, type, picked, scope) =>
+		codexProviderFor(userId, type, picked.model, scope),
 	recordSpend: async () => {},
 };
 
@@ -85,9 +86,10 @@ export const providerForPick = <K extends ProviderType>(
 	userId: string,
 	type: K,
 	picked: ModelRef,
+	scope?: import("@/lib/workers/codex/worker").CodexJobScope,
 ): Promise<Providers[K]> =>
 	isByokPick(picked)
 		? BYOK.providerFor(userId, type, picked)
 		: isLocalPick(picked)
-			? LOCAL.providerFor(userId, type, picked)
+			? LOCAL.providerFor(userId, type, picked, scope)
 			: HOSTED.providerFor(userId, type, picked);

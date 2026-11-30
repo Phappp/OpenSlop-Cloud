@@ -6,7 +6,9 @@ import type { JobConnectorType, JobRow } from "../jobs";
 import { providerForPick } from "../route-families";
 
 export type JobRequest<TReq extends ModelRef = ModelRef> = {
+	id?: string;
 	user_id: string;
+	project_id?: string | null;
 	connector_type: JobConnectorType;
 	request: TReq;
 };
@@ -14,7 +16,19 @@ export type JobRequest<TReq extends ModelRef = ModelRef> = {
 export const providerForJob = <K extends ProviderType>(
 	type: K,
 	job: JobRequest,
-) => providerForPick(job.user_id, type, job.request);
+) =>
+	providerForPick(
+		job.user_id,
+		type,
+		job.request,
+		job.request.provider === "codex" && job.id && job.project_id
+			? {
+					jobId: job.id,
+					userId: job.user_id,
+					projectId: job.project_id,
+				}
+			: undefined,
+	);
 
 export const jobVendorParams = <TReq extends ModelRef>(job: JobRequest<TReq>) =>
 	vendorParams(job.connector_type, job.request);

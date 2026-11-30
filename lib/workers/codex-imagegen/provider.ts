@@ -16,6 +16,7 @@ import {
 	type CodexImageRunOptions,
 	type CodexImageRunResult,
 } from "./runner";
+import { runCodexWorker, type CodexJobScope } from "@/lib/workers/codex/worker";
 import { BaseProvider, type RawResult } from "@/lib/providers/base";
 import type { ImageProvider } from "@/lib/providers/types";
 
@@ -38,6 +39,7 @@ export class CodexImage
 	constructor(
 		private readonly getStatus: () => Promise<CodexStatus> = readCodexStatus,
 		private readonly run: CodexRunner = runCodexImageGeneration,
+		private readonly workerScope?: CodexJobScope,
 	) {
 		super();
 	}
@@ -85,7 +87,21 @@ export class CodexImage
 				? `${params.width}:${params.height}`
 				: undefined;
 		try {
-			const result = await this.run({
+			const scope = this.workerScope;
+			const run: CodexRunner = scope
+				? (options: CodexImageRunOptions) =>
+						runCodexWorker(
+							{ operation: "image", job: scope, ...options },
+							{ runImage: this.run },
+						).then((result) => {
+							if (result.operation !== "image")
+								throw new Error(
+									"Codex image worker returned the wrong operation",
+								);
+							return result;
+						})
+				: this.run;
+			const result = await run({
 				cwd: process.cwd(),
 				prompt: params.prompt,
 				sourceRoot: path.join(codexHome(), "generated_images"),

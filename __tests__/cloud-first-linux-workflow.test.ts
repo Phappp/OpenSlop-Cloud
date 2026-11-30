@@ -63,4 +63,28 @@ describe("Cloud First Linux workflow", () => {
 		expect(workflow).toContain("docker rm -f openslop-cloud-first-smoke");
 		expect(workflow).not.toContain("docker push");
 	});
+
+	it("pins and probes the official ARM64 Codex CLI without authentication", () => {
+		expect(workflow).toContain("codex-aarch64-unknown-linux-musl.tar.gz");
+		expect(workflow).toContain(
+			"29a507a2a3fd8f6cd94b96b762d281d299d15d7902dee6132d314b78cf9108eb",
+		);
+		expect(workflow).toContain('"app-server"');
+		expect(workflow).toContain('"initialize"');
+		expect(workflow).toContain("CODEX_HOME");
+		expect(workflow).toContain("delete env[name]");
+		expect(workflow).toContain("OPENAI_API_KEY");
+		expect(workflow).toContain('file "$codex_path"');
+	});
+
+	it("runs bounded media fixtures inside the non-root production image", () => {
+		expect(workflow).toContain("--user 1001:1001");
+		expect(workflow).toContain("--cpus=2");
+		expect(workflow).toContain("--memory=10g");
+		expect(workflow).toContain("--pids-limit=256");
+		expect(workflow).toContain("node /app/$script");
+		expect(workflow).toContain("scripts/arm64-media-smoke.mjs");
+		expect(workflow).toContain("scripts/arm64-remotion-smoke.mjs");
+		expect(workflow).toContain("docker stats --no-stream");
+	});
 });
