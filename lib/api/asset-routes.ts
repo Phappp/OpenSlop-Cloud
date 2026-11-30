@@ -3,7 +3,12 @@ import { z } from "zod";
 import type { JobPoll, JobSubmission } from "@/lib/gateway/base";
 import type { ModelRef } from "@/lib/connectors/types";
 import { errorMessage } from "@/lib/errors";
-import { createJob, getJob, updateJob, type JobConnectorType } from "./jobs";
+import {
+	createJob,
+	getJob,
+	updateJob,
+	type AssetJobConnectorType,
+} from "./jobs";
 import { enqueueJob } from "./job-queue";
 import { failIfExpired } from "./job-deadline";
 import {
@@ -29,11 +34,14 @@ const ASSET_ROUTES = {
 	music: { fields: MUSIC_FIELDS, label: "Music generation" },
 	sfx: { fields: AUDIO_FIELDS, label: "SFX generation" },
 	stt: { fields: STT_FIELDS, label: "Captions generation" },
-} satisfies Record<JobConnectorType, { fields: z.ZodRawShape; label: string }>;
+} satisfies Record<
+	AssetJobConnectorType,
+	{ fields: z.ZodRawShape; label: string }
+>;
 
 export const createAssetRouteHandler = <TPicked extends ModelRef>(
 	family: RouteFamily<TPicked>,
-	type: JobConnectorType,
+	type: AssetJobConnectorType,
 ) => {
 	const { fields, label } = ASSET_ROUTES[type];
 	return family.createHandler({

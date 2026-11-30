@@ -367,6 +367,58 @@ jobs:
           run_fixture openslop-cloud-first-media "$RUNNER_TEMP/openslop-media.log" scripts/arm64-media-smoke.mjs
           run_fixture openslop-cloud-first-remotion "$RUNNER_TEMP/openslop-remotion.log" scripts/arm64-remotion-smoke.mjs
 
+      - name: Run synthetic authenticated project render inside non-root ARM64 image
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          name=openslop-cloud-first-project-render
+          log="$RUNNER_TEMP/openslop-project-render.log"
+          docker rm -f "$name" >/dev/null 2>&1 || true
+          docker run \
+            --name "$name" \
+            --cpus=2 \
+            --memory=10g \
+            --pids-limit=256 \
+            --user 1001:1001 \
+            --env HOME=/tmp/openslop-home \
+            --env NPM_CONFIG_CACHE=/tmp/openslop-npm-cache \
+            --env REMOTION_BROWSER_EXECUTABLE_PATH=/usr/bin/chromium \
+            --entrypoint sh \
+            "$OPENSLOP_CLOUD_IMAGE_TAG" \
+            -c 'set -eu
+              mkdir -p "$HOME" "$NPM_CONFIG_CACHE" /tmp/openslop-project-render-bundle
+              npx --no-install remotion bundle remotion/index.ts --out-dir=/tmp/openslop-project-render-bundle --log=error
+              OPENSLOP_RUN_PROJECT_RENDER=1 \
+              REMOTION_SERVE_URL=/tmp/openslop-project-render-bundle \
+              OPENSLOP_RUNTIME_LOCAL_MODE=1 \
+              OPENSLOP_RUNTIME_LOCAL_BUCKET=synthetic-project-render \
+              OPENSLOP_RUNTIME_BLOB_URL=http://memory.local \
+              npm exec -- vitest run lib/api/__tests__/project-render.integration.test.ts
+              leftovers=0
+              for proc in /proc/[0-9]*; do
+                comm="$(cat "$proc/comm" 2>/dev/null || true)"
+                case "$comm" in
+                  ffmpeg|ffprobe|chromium|chrome*) echo "orphaned media process: $proc:$comm"; leftovers=1 ;;
+                esac
+              done
+              test "$leftovers" -eq 0
+              ' >"$log" 2>&1 &
+          docker_pid=$!
+          while kill -0 "$docker_pid" 2>/dev/null; do
+            docker stats --no-stream --format "$name memory={{.MemUsage}} pids={{.PIDs}}" "$name" 2>/dev/null || true
+            sleep 2
+          done
+          set +e
+          wait "$docker_pid"
+          status=$?
+          set -e
+          docker stats --no-stream --format "$name final-memory={{.MemUsage}} pids={{.PIDs}}" "$name" 2>/dev/null || true
+          docker inspect --format "$name exit={{.State.ExitCode}} status={{.State.Status}}" "$name" || true
+          cat "$log"
+          docker rm -f "$name" >/dev/null 2>&1 || true
+          exit "$status"
+
       - name: Start synthetic ARM64 container
         if: ${{ success() }}
         shell: bash

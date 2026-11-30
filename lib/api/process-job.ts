@@ -4,7 +4,13 @@ import { chargedUsd } from "@/lib/providers/base";
 import { failIfExpired } from "./job-deadline";
 import { getJobHandler } from "./job-handlers";
 import { claimJob, loadJobForProcessing, updateJob } from "./jobs";
+import type { TypedJobRow } from "./handlers/base";
 import { logger } from "./logger";
+import {
+	processRenderJob,
+	type RenderJobDependencies,
+	type RenderJob,
+} from "./render-job";
 
 const PENDING_RETRY_SECONDS = 5;
 
@@ -17,6 +23,7 @@ export type Redelivery = { delaySeconds: number };
  */
 export async function processQueuedJob(
 	jobId: string,
+	dependencies?: { render?: RenderJobDependencies },
 ): Promise<Redelivery | null> {
 	const loaded = await loadJobForProcessing(jobId);
 	if (!loaded) {
@@ -30,11 +37,17 @@ export async function processQueuedJob(
 		throw new Error(`Job ${jobId} is held by another delivery`);
 	}
 
-	const handler = getJobHandler(job.connector_type);
-
 	let outcome;
 	try {
-		outcome = await handler.process(job);
+		outcome =
+			job.connector_type === "render"
+				? await processRenderJob(job as RenderJob, dependencies?.render)
+				: await getJobHandler(job.connector_type).process(
+						job as TypedJobRow<
+							Record<string, unknown>,
+							Record<string, unknown>
+						>,
+					);
 	} catch (error) {
 		logger.error(error, `Job ${jobId} failed`);
 		await updateJob(jobId, {

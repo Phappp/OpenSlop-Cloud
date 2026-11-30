@@ -52,6 +52,7 @@ describe("getJob", () => {
 			"connector_type",
 			"status",
 			"result",
+			"metadata",
 			"error",
 			"cost_usd",
 			"created_at",

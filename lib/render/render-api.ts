@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { rowId } from "@/lib/api/request-schema-fields";
 import { ASPECT_RATIO_DIMENSIONS } from "@/lib/project/aspect-ratio";
 import { RESOLUTIONS } from "./resolutions";
 import { DEFAULT_FPS } from "./types";
 
 // Lambda bills by the size `calculateMetadata` reads from these props, so the canvas is one of the project's own and the preset scales it.
-const RenderInputProps = z.union(
+export const RenderInputProps = z.union(
 	Object.values(ASPECT_RATIO_DIMENSIONS).map(({ output }) =>
 		z.looseObject({
 			fps: z.literal(DEFAULT_FPS),
@@ -14,19 +15,28 @@ const RenderInputProps = z.union(
 	),
 );
 
+/** The browser submits only the project identity and an output preset. */
 export const RenderRequest = z.object({
-	inputProps: RenderInputProps,
+	projectId: rowId,
 	resolution: z.enum(RESOLUTIONS),
 });
 
 export type RenderRequest = z.infer<typeof RenderRequest>;
+
+/** The server-derived layout handed to a rendering backend. */
+export const RenderInputRequest = z.object({
+	inputProps: RenderInputProps,
+	resolution: z.enum(RESOLUTIONS),
+});
+
+export type RenderInputRequest = z.infer<typeof RenderInputRequest>;
 
 /** What a render on this machine names as its bucket. */
 export const LOCAL_RENDER_BUCKET = "local";
 
 // Both fields are forwarded to AWS as the bucket and key prefix the render is
 // read from, so they are parsed down to the shapes Remotion actually mints.
-export const RenderHandle = z.object({
+export const RenderBackendHandle = z.object({
 	renderId: z.string().regex(/^[A-Za-z0-9-]{1,64}$/, "Invalid renderId"),
 	bucketName: z.union([
 		z.string().regex(/^remotionlambda-[a-z0-9-]{1,48}$/, "Invalid bucketName"),
@@ -34,12 +44,27 @@ export const RenderHandle = z.object({
 	]),
 });
 
+export type RenderBackendHandle = z.infer<typeof RenderBackendHandle>;
+
+/** The public handle identifies a server-owned render job, not a provider handle. */
+export const RENDER_JOB_BUCKET = "job" as const;
+
+export const RenderHandle = z.object({
+	renderId: z.string().regex(/^[A-Za-z0-9-]{1,64}$/, "Invalid renderId"),
+	bucketName: z.literal(RENDER_JOB_BUCKET),
+});
+
 /** Identifies an in-flight render: returned by `/api/render`, polled by progress. */
 export type RenderHandle = z.infer<typeof RenderHandle>;
 
 export const RenderProgress = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("progress"), progress: z.number() }),
-	z.object({ type: z.literal("done"), url: z.string(), size: z.number() }),
+	z.object({
+		type: z.literal("done"),
+		url: z.string(),
+		size: z.number(),
+		durationSec: z.number().positive().optional(),
+	}),
 	z.object({ type: z.literal("error"), message: z.string() }),
 ]);
 
@@ -47,6 +72,7 @@ export type RenderProgress = z.infer<typeof RenderProgress>;
 
 /** Where a render runs: Lambda when hosted, this machine in local mode. */
 export type RenderBackend = {
-	start: (request: RenderRequest) => Promise<RenderHandle>;
-	progress: (handle: RenderHandle) => Promise<RenderProgress>;
+	start: (request: RenderInputRequest) => Promise<RenderBackendHandle>;
+	progress: (handle: RenderBackendHandle) => Promise<RenderProgress>;
+	cancel?: (handle: RenderBackendHandle) => Promise<void>;
 };

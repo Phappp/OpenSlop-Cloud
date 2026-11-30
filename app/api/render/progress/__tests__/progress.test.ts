@@ -6,10 +6,11 @@ vi.mock("@/lib/api/auth", () => ({
 	getUser: () => mockGetUser(),
 }));
 
-const mockGetRenderProgress = vi.fn();
-vi.mock("@remotion/lambda/client", () => ({
-	getRenderProgress: (...args: unknown[]) => mockGetRenderProgress(...args),
-	speculateFunctionName: () => "remotion-render-fn",
+const mockGetJob = vi.fn();
+const mockUpdateJob = vi.fn();
+vi.mock("@/lib/api/jobs", () => ({
+	getJob: (...args: unknown[]) => mockGetJob(...args),
+	updateJob: (...args: unknown[]) => mockUpdateJob(...args),
 }));
 
 vi.mock("@/lib/api/logger", () => ({
@@ -18,80 +19,85 @@ vi.mock("@/lib/api/logger", () => ({
 
 const { POST } = await import("@/app/api/render/progress/route");
 
+const VALID_BODY = {
+	renderId: "00000000-0000-4000-8000-000000000010",
+	bucketName: "job",
+};
+
+const baseJob = {
+	id: VALID_BODY.renderId,
+	connector_type: "render" as const,
+	status: "pending" as const,
+	result: null,
+	metadata: { progress: 0.42 },
+	error: null,
+	cost_usd: 0,
+	created_at: new Date().toISOString(),
+};
+
 function makeRequest(body: unknown) {
 	return new NextRequest(
 		new URL("/api/render/progress", "http://localhost:3000"),
-		{ method: "POST", body: JSON.stringify(body) },
+		{
+			method: "POST",
+			body: JSON.stringify(body),
+			headers: { "Content-Type": "application/json" },
+		},
 	);
 }
-
-const validBody = {
-	renderId: "render-1",
-	bucketName: "remotionlambda-useast1-abc123",
-};
 
 describe("POST /api/render/progress", () => {
 	beforeEach(() => {
 		mockGetUser.mockResolvedValue({ id: "user-1" });
+		mockGetJob.mockResolvedValue(baseJob);
+		mockUpdateJob.mockResolvedValue(undefined);
 	});
 
 	it("returns 401 when unauthenticated", async () => {
 		mockGetUser.mockResolvedValue(null);
 
-		const res = await POST(makeRequest(validBody));
+		const res = await POST(makeRequest(VALID_BODY));
 
 		expect(res.status).toBe(401);
+		expect(mockGetJob).not.toHaveBeenCalled();
 	});
 
-	it("returns 400 for an invalid body", async () => {
-		const res = await POST(makeRequest({ renderId: "render-1" }));
-
-		expect(res.status).toBe(400);
-	});
-
-	it("rejects a bucket the renderer never minted", async () => {
+	it("rejects a provider bucket instead of accepting a forged backend handle", async () => {
 		const res = await POST(
-			makeRequest({ ...validBody, bucketName: "someone-elses-bucket" }),
+			makeRequest({
+				...VALID_BODY,
+				bucketName: "remotionlambda-useast1-abc123",
+			}),
 		);
 
 		expect(res.status).toBe(400);
-		expect(mockGetRenderProgress).not.toHaveBeenCalled();
+		expect(mockGetJob).not.toHaveBeenCalled();
 	});
 
-	it("rejects a renderId that walks out of its key prefix", async () => {
-		const res = await POST(
-			makeRequest({ ...validBody, renderId: "../../secrets" }),
-		);
-
-		expect(res.status).toBe(400);
-		expect(mockGetRenderProgress).not.toHaveBeenCalled();
-	});
-
-	it("reports the fatal error's message, skipping retried chunks", async () => {
-		mockGetRenderProgress.mockResolvedValue({
-			fatalErrorEncountered: true,
-			errors: [
-				{ message: "chunk flaked", isFatal: true, willRetry: true },
-				{ message: "lambda exploded", isFatal: true, willRetry: false },
-			],
-		});
-
-		const res = await POST(makeRequest(validBody));
+	it("returns owner-scoped progress", async () => {
+		const res = await POST(makeRequest(VALID_BODY));
 
 		expect(res.status).toBe(200);
-		expect(await res.json()).toEqual({
-			type: "error",
-			message: "lambda exploded",
-		});
+		expect(await res.json()).toEqual({ type: "progress", progress: 0.42 });
+		expect(mockGetJob).toHaveBeenCalledWith(VALID_BODY.renderId, "user-1");
 	});
 
-	it("falls back to a generic message when no error details exist", async () => {
-		mockGetRenderProgress.mockResolvedValue({
-			fatalErrorEncountered: true,
-			errors: [],
+	it("returns a not-found response for another user's or missing job", async () => {
+		mockGetJob.mockResolvedValue(null);
+
+		const res = await POST(makeRequest(VALID_BODY));
+
+		expect(res.status).toBe(404);
+	});
+
+	it("reports a failed job without exposing provider internals", async () => {
+		mockGetJob.mockResolvedValue({
+			...baseJob,
+			status: "failed",
+			error: "Render failed",
 		});
 
-		const res = await POST(makeRequest(validBody));
+		const res = await POST(makeRequest(VALID_BODY));
 
 		expect(res.status).toBe(200);
 		expect(await res.json()).toEqual({
@@ -100,48 +106,44 @@ describe("POST /api/render/progress", () => {
 		});
 	});
 
-	it("reports done with the output file and size", async () => {
-		mockGetRenderProgress.mockResolvedValue({
-			fatalErrorEncountered: false,
-			done: true,
-			outputFile: "https://bucket/video.mp4",
-			outputSizeInBytes: 1234,
+	it("resolves a completed project asset", async () => {
+		mockGetJob.mockResolvedValue({
+			...baseJob,
+			status: "completed",
+			metadata: {},
+			result: {
+				id: "bundle-1",
+				type: "video",
+				provider: "remotion",
+				result: { video: "output.mp4" },
+				metadata: { bytes: 1234, durationSec: 3 },
+			},
 		});
 
-		const res = await POST(makeRequest(validBody));
+		const res = await POST(makeRequest(VALID_BODY));
 
 		expect(res.status).toBe(200);
 		expect(await res.json()).toEqual({
 			type: "done",
-			url: "https://bucket/video.mp4",
+			url: "/assets/video/remotion/bundle-1/output.mp4",
 			size: 1234,
+			durationSec: 3,
 		});
 	});
 
-	it("returns 500 when done without an output file", async () => {
-		mockGetRenderProgress.mockResolvedValue({
-			fatalErrorEncountered: false,
-			done: true,
-			outputFile: null,
-			outputSizeInBytes: null,
+	it("returns 500 when completed without a persisted asset", async () => {
+		mockGetJob.mockResolvedValue({
+			...baseJob,
+			status: "completed",
+			metadata: {},
+			result: null,
 		});
 
-		const res = await POST(makeRequest(validBody));
+		const res = await POST(makeRequest(VALID_BODY));
 
 		expect(res.status).toBe(500);
-		expect(await res.json()).toEqual({ error: "render/progress failed" });
-	});
-
-	it("reports in-flight progress otherwise", async () => {
-		mockGetRenderProgress.mockResolvedValue({
-			fatalErrorEncountered: false,
-			done: false,
-			overallProgress: 0.42,
+		expect(await res.json()).toEqual({
+			error: "Render completed without an asset",
 		});
-
-		const res = await POST(makeRequest(validBody));
-
-		expect(res.status).toBe(200);
-		expect(await res.json()).toEqual({ type: "progress", progress: 0.42 });
 	});
 });

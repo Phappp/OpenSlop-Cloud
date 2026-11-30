@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiJson, UnreachableError } from "@/lib/clients/http";
 import { RenderHandle, RenderProgress } from "../render-api";
-import type { RenderLayout } from "../types";
 import { runRender, type RenderUpdate } from "../render-client";
 
 vi.mock("@/lib/clients/http", async (importOriginal) => ({
@@ -11,8 +10,8 @@ vi.mock("@/lib/clients/http", async (importOriginal) => ({
 
 const apiJsonMock = vi.mocked(apiJson);
 
-const LAYOUT = { series: [], sequences: {} } as unknown as RenderLayout;
-const HANDLE = { renderId: "r1", bucketName: "b1" };
+const PROJECT_ID = "11111111-1111-4111-8111-111111111111";
+const HANDLE = { renderId: "r1", bucketName: "job" };
 
 /** Drains the generator while letting the poll delay elapse between yields. */
 async function collect(
@@ -40,13 +39,13 @@ afterEach(() => {
 });
 
 describe("runRender", () => {
-	it("submits the layout, then polls until the output is ready", async () => {
+	it("submits the project, then polls until the output is ready", async () => {
 		apiJsonMock
 			.mockResolvedValueOnce(HANDLE)
 			.mockResolvedValueOnce({ type: "progress", progress: 0.4 })
 			.mockResolvedValueOnce({ type: "done", url: "/out.mp4", size: 1024 });
 
-		const seen = await collect(runRender(LAYOUT, "720p"));
+		const seen = await collect(runRender(PROJECT_ID, "720p"));
 
 		expect(seen).toEqual([
 			{ status: "rendering", progress: 0 },
@@ -57,7 +56,7 @@ describe("runRender", () => {
 			1,
 			"/api/render",
 			RenderHandle,
-			{ method: "POST", body: { inputProps: LAYOUT, resolution: "720p" } },
+			{ method: "POST", body: { projectId: PROJECT_ID, resolution: "720p" } },
 		);
 		expect(apiJsonMock).toHaveBeenNthCalledWith(
 			2,
@@ -73,7 +72,7 @@ describe("runRender", () => {
 			.mockRejectedValueOnce(new UnreachableError(new TypeError()))
 			.mockResolvedValueOnce({ type: "done", url: "/out.mp4", size: 1024 });
 
-		const seen = await collect(runRender(LAYOUT, "1080p"));
+		const seen = await collect(runRender(PROJECT_ID, "1080p"));
 
 		expect(seen.at(-1)).toEqual({
 			status: "done",
@@ -88,7 +87,7 @@ describe("runRender", () => {
 			.mockResolvedValueOnce(HANDLE)
 			.mockRejectedValue(new UnreachableError(new TypeError()));
 
-		await expect(collect(runRender(LAYOUT, "1080p"))).rejects.toThrow(
+		await expect(collect(runRender(PROJECT_ID, "1080p"))).rejects.toThrow(
 			UnreachableError,
 		);
 	});
@@ -98,7 +97,7 @@ describe("runRender", () => {
 			.mockResolvedValueOnce(HANDLE)
 			.mockResolvedValueOnce({ type: "done", url: "/out.mp4", size: 1 });
 
-		await collect(runRender(LAYOUT, "1080p"));
+		await collect(runRender(PROJECT_ID, "1080p"));
 
 		expect(apiJsonMock).toHaveBeenCalledTimes(2);
 	});
@@ -108,7 +107,7 @@ describe("runRender", () => {
 			.mockResolvedValueOnce(HANDLE)
 			.mockResolvedValueOnce({ type: "error", message: "Render failed" });
 
-		await expect(collect(runRender(LAYOUT, "1080p"))).rejects.toThrow(
+		await expect(collect(runRender(PROJECT_ID, "1080p"))).rejects.toThrow(
 			"Render failed",
 		);
 	});
@@ -116,7 +115,7 @@ describe("runRender", () => {
 	it("propagates a failure to start the render", async () => {
 		apiJsonMock.mockRejectedValueOnce(new Error("Unauthorized"));
 
-		await expect(collect(runRender(LAYOUT, "1080p"))).rejects.toThrow(
+		await expect(collect(runRender(PROJECT_ID, "1080p"))).rejects.toThrow(
 			"Unauthorized",
 		);
 	});

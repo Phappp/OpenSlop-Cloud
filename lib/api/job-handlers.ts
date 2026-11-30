@@ -16,7 +16,7 @@ import {
 	type JobRequest,
 } from "./handlers/base";
 import { videoHandler } from "./handlers/video";
-import type { JobConnectorType } from "./jobs";
+import type { AssetJobConnectorType } from "./jobs";
 
 function assetHandler<TReq extends ModelRef>(
 	providerFor: (job: JobRequest) => Promise<{
@@ -37,7 +37,7 @@ function assetHandler<TReq extends ModelRef>(
 	};
 }
 
-const HANDLERS: Record<JobConnectorType, JobHandler> = {
+const HANDLERS: Record<AssetJobConnectorType, JobHandler> = {
 	image: assetHandler<ImageGenerateParams & ModelRef>((job) =>
 		providerForJob("image", job),
 	),
@@ -56,5 +56,5 @@ const HANDLERS: Record<JobConnectorType, JobHandler> = {
 	video: videoHandler,
 };
 
-export const getJobHandler = (type: JobConnectorType): JobHandler =>
+export const getJobHandler = (type: AssetJobConnectorType): JobHandler =>
 	HANDLERS[type];

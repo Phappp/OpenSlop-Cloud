@@ -2,14 +2,14 @@ import { vendorParams } from "@/lib/connectors/models";
 import type { ModelRef } from "@/lib/connectors/types";
 import type { ProviderType } from "@/lib/providers/types";
 import type { BundleResponse } from "../asset-bundle";
-import type { JobConnectorType, JobRow } from "../jobs";
+import type { AssetJobConnectorType, JobRow } from "../jobs";
 import { providerForPick } from "../route-families";
 
 export type JobRequest<TReq extends ModelRef = ModelRef> = {
 	id?: string;
 	user_id: string;
 	project_id?: string | null;
-	connector_type: JobConnectorType;
+	connector_type: AssetJobConnectorType;
 	request: TReq;
 };
 
@@ -42,7 +42,11 @@ export type ProcessOutcome<TMeta = Record<string, unknown>> =
 	  }
 	| { kind: "pending"; metadata: TMeta };
 
-export type TypedJobRow<TReq, TMeta> = Omit<JobRow, "request" | "metadata"> & {
+export type TypedJobRow<TReq, TMeta> = Omit<
+	JobRow,
+	"request" | "metadata" | "connector_type"
+> & {
+	connector_type: AssetJobConnectorType;
 	request: TReq;
 	metadata: TMeta;
 };

@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
 /** What an asset route queues. */
-export const JOB_CONNECTOR_TYPES = [
+export const ASSET_JOB_CONNECTOR_TYPES = [
 	"image",
 	"music",
 	"sfx",
@@ -18,7 +18,14 @@ export const JOB_CONNECTOR_TYPES = [
 	"video",
 ] as const;
 
+export const JOB_CONNECTOR_TYPES = [
+	...ASSET_JOB_CONNECTOR_TYPES,
+	"render",
+] as const;
+
 export type JobConnectorType = (typeof JOB_CONNECTOR_TYPES)[number];
+export type AssetJobConnectorType = (typeof ASSET_JOB_CONNECTOR_TYPES)[number];
+export type CreateJobConnectorType = ConnectorType | "render";
 
 const JobRowSchema = z.object({
 	id: z.string(),
@@ -43,6 +50,7 @@ const JobPollRowSchema = JobRowSchema.pick({
 	connector_type: true,
 	status: true,
 	result: true,
+	metadata: true,
 	error: true,
 	cost_usd: true,
 	created_at: true,
@@ -55,7 +63,7 @@ const JOB_POLL_COLUMNS = selectColumns(JobPollRowSchema);
 export async function createJob(input: {
 	userId: string;
 	projectId?: string | null;
-	connectorType: ConnectorType;
+	connectorType: CreateJobConnectorType;
 	request: Record<string, unknown>;
 	status?: JobStatus;
 	costUsd?: number;
@@ -75,6 +83,36 @@ export async function createJob(input: {
 		.single();
 	if (error) throw new Error(`Failed to create job: ${error.message}`);
 	return { id: data.id };
+}
+
+const RenderControlRowSchema = JobRowSchema.pick({
+	id: true,
+	user_id: true,
+	project_id: true,
+	connector_type: true,
+	status: true,
+	metadata: true,
+});
+
+const RENDER_CONTROL_COLUMNS = selectColumns(RenderControlRowSchema);
+
+export type RenderControlRow = z.infer<typeof RenderControlRowSchema>;
+
+/** Reads only the owner-scoped fields needed to cancel a render. */
+export async function getRenderControlJob(
+	jobId: string,
+	userId: string,
+): Promise<RenderControlRow | null> {
+	const supabase = await createClient();
+	const { data, error } = await supabase
+		.from("jobs")
+		.select(RENDER_CONTROL_COLUMNS)
+		.eq("id", jobId)
+		.eq("user_id", userId)
+		.eq("connector_type", "render")
+		.maybeSingle();
+	if (error) throw new Error(`Failed to load render job: ${error.message}`);
+	return data ? RenderControlRowSchema.parse(data) : null;
 }
 
 export async function getJob(

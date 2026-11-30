@@ -2,7 +2,6 @@ import { apiJson } from "@/lib/clients/http";
 import { pollUpdates } from "@/lib/providers/poll";
 import { RenderHandle, RenderProgress } from "./render-api";
 import type { Resolution } from "./resolutions";
-import type { RenderLayout } from "./types";
 
 export type RenderUpdate =
 	| { status: "rendering"; progress: number }
@@ -13,12 +12,12 @@ export type RenderUpdate =
  * A render that fails upstream throws, so callers handle one error path.
  */
 export async function* runRender(
-	layout: RenderLayout,
+	projectId: string,
 	resolution: Resolution,
 ): AsyncGenerator<RenderUpdate> {
 	const handle = await apiJson("/api/render", RenderHandle, {
 		method: "POST",
-		body: { inputProps: layout, resolution },
+		body: { projectId, resolution },
 	});
 	yield { status: "rendering", progress: 0 };
 

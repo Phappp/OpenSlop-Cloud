@@ -5,9 +5,9 @@ import { toast } from "sonner";
 import { errorMessage } from "@/lib/errors";
 import { runRender, type RenderUpdate } from "@/lib/render/render-client";
 import type { Resolution } from "@/lib/render/resolutions";
-import type { RenderLayout } from "@/lib/render/types";
 import { toastError } from "@/lib/toast-error";
 import { ExportDoneToast, ExportProgressToast } from "./export-toast";
+import { useProjectId } from "@/lib/project/project-provider";
 
 type ExportState =
 	| { status: "idle" }
@@ -25,6 +25,7 @@ const TOAST_OPTIONS = {
 
 /** The export the popover shows. A toast stands in while the popover is closed. */
 export function useExport() {
+	const projectId = useProjectId();
 	const [state, setState] = useState<ExportState>({ status: "idle" });
 	const [open, setOpenState] = useState(false);
 
@@ -87,10 +88,10 @@ export function useExport() {
 		};
 	}, []);
 
-	const exportVideo = async (layout: RenderLayout, resolution: Resolution) => {
+	const exportVideo = async (resolution: Resolution) => {
 		setState({ status: "starting" });
 		try {
-			for await (const update of runRender(layout, resolution))
+			for await (const update of runRender(projectId, resolution))
 				setState(update);
 		} catch (error) {
 			setState({ status: "error", message: errorMessage(error) });

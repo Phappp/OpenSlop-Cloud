@@ -1,16 +1,26 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { layoutOf } from "@/lib/render/__tests__/_layout";
 
 const mockGetUser = vi.fn();
 vi.mock("@/lib/api/auth", () => ({
 	getUser: () => mockGetUser(),
 }));
 
-const mockRenderMediaOnLambda = vi.fn();
-vi.mock("@remotion/lambda/client", () => ({
-	renderMediaOnLambda: (...args: unknown[]) => mockRenderMediaOnLambda(...args),
-	speculateFunctionName: () => "remotion-render-fn",
+const mockOwnsProject = vi.fn();
+vi.mock("@/lib/api/projects", () => ({
+	ownsProject: (...args: unknown[]) => mockOwnsProject(...args),
+}));
+
+const mockCreateJob = vi.fn();
+const mockUpdateJob = vi.fn();
+vi.mock("@/lib/api/jobs", () => ({
+	createJob: (...args: unknown[]) => mockCreateJob(...args),
+	updateJob: (...args: unknown[]) => mockUpdateJob(...args),
+}));
+
+const mockEnqueueJob = vi.fn();
+vi.mock("@/lib/api/job-queue", () => ({
+	enqueueJob: (...args: unknown[]) => mockEnqueueJob(...args),
 }));
 
 vi.mock("@/lib/api/logger", () => ({
@@ -19,88 +29,88 @@ vi.mock("@/lib/api/logger", () => ({
 
 const { POST } = await import("@/app/api/render/route");
 
-const LAYOUT = layoutOf([]);
-const PORTRAIT = layoutOf([], { aspectRatio: "9:16" });
-const HANDLE = { renderId: "render-1", bucketName: "remotionlambda-b1" };
+const PROJECT_ID = "00000000-0000-4000-8000-000000000001";
 
 function makeRequest(body: unknown) {
 	return new NextRequest(new URL("/api/render", "http://localhost:3000"), {
 		method: "POST",
 		body: JSON.stringify(body),
+		headers: { "Content-Type": "application/json" },
 	});
 }
 
 describe("POST /api/render", () => {
 	beforeEach(() => {
 		mockGetUser.mockResolvedValue({ id: "user-1" });
+		mockOwnsProject.mockResolvedValue(true);
+		mockCreateJob.mockResolvedValue({ id: "job-1" });
+		mockUpdateJob.mockResolvedValue(undefined);
+		mockEnqueueJob.mockResolvedValue(undefined);
 	});
 
 	it("returns 401 when unauthenticated", async () => {
 		mockGetUser.mockResolvedValue(null);
 
-		const res = await POST(makeRequest({ inputProps: {} }));
+		const res = await POST(
+			makeRequest({ projectId: PROJECT_ID, resolution: "720p" }),
+		);
 
 		expect(res.status).toBe(401);
+		expect(mockCreateJob).not.toHaveBeenCalled();
 	});
 
 	it("returns 400 for an invalid body", async () => {
-		const res = await POST(makeRequest({ inputProps: "not-an-object" }));
-
-		expect(res.status).toBe(400);
-	});
-
-	it("returns 400 for a resolution outside the presets", async () => {
 		const res = await POST(
-			makeRequest({ inputProps: LAYOUT, resolution: "8K" }),
+			makeRequest({ projectId: "not-a-guid", resolution: "720p" }),
 		);
 
 		expect(res.status).toBe(400);
-		expect(mockRenderMediaOnLambda).not.toHaveBeenCalled();
+		expect(mockCreateJob).not.toHaveBeenCalled();
 	});
 
-	it("returns 400 without a resolution", async () => {
-		const res = await POST(makeRequest({ inputProps: LAYOUT }));
+	it("hides a project the authenticated user does not own", async () => {
+		mockOwnsProject.mockResolvedValue(false);
 
-		expect(res.status).toBe(400);
-		expect(mockRenderMediaOnLambda).not.toHaveBeenCalled();
-	});
-
-	it.each([
-		["a canvas off the aspect ratio table", { width: 7680, height: 4320 }],
-		["a frame rate other than the base", { fps: 60 }],
-		["a canvas with no size", { width: undefined, height: undefined }],
-	])("returns 400 for %s", async (_label, canvas) => {
 		const res = await POST(
-			makeRequest({
-				inputProps: { ...LAYOUT, ...canvas },
-				resolution: "1080p",
-			}),
+			makeRequest({ projectId: PROJECT_ID, resolution: "720p" }),
 		);
 
-		expect(res.status).toBe(400);
-		expect(mockRenderMediaOnLambda).not.toHaveBeenCalled();
+		expect(res.status).toBe(404);
+		expect(mockCreateJob).not.toHaveBeenCalled();
 	});
 
-	it.each([
-		["landscape", LAYOUT, "4K", 2],
-		["portrait", PORTRAIT, "720p", 1280 / 1920],
-	])(
-		"kicks off a lambda render of the %s layout at the preset's scale and returns its identifiers",
-		async (_label, layout, resolution, scale) => {
-			mockRenderMediaOnLambda.mockResolvedValue(HANDLE);
+	it("creates and enqueues an owner-scoped render job", async () => {
+		const res = await POST(
+			makeRequest({ projectId: PROJECT_ID, resolution: "720p" }),
+		);
 
-			const res = await POST(makeRequest({ inputProps: layout, resolution }));
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({
+			renderId: "job-1",
+			bucketName: "job",
+		});
+		expect(mockOwnsProject).toHaveBeenCalledWith(PROJECT_ID);
+		expect(mockCreateJob).toHaveBeenCalledWith({
+			userId: "user-1",
+			projectId: PROJECT_ID,
+			connectorType: "render",
+			request: { projectId: PROJECT_ID, resolution: "720p" },
+		});
+		expect(mockEnqueueJob).toHaveBeenCalledWith("job-1");
+	});
 
-			expect(res.status).toBe(200);
-			expect(await res.json()).toEqual(HANDLE);
-			expect(mockRenderMediaOnLambda).toHaveBeenCalledWith(
-				expect.objectContaining({
-					codec: "h264",
-					functionName: "remotion-render-fn",
-					inputProps: layout,
-					scale,
-				}),
-			);
-		},
-	);
+	it("marks the job failed when queue submission fails", async () => {
+		mockEnqueueJob.mockRejectedValue(new Error("queue unavailable"));
+
+		const res = await POST(
+			makeRequest({ projectId: PROJECT_ID, resolution: "720p" }),
+		);
+
+		expect(res.status).toBe(500);
+
+		expect(mockUpdateJob).toHaveBeenCalledWith("job-1", {
+			status: "failed",
+			error: "Failed to queue render job: queue unavailable",
+		});
+	});
 });

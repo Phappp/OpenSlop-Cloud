@@ -5,13 +5,15 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { toast } from "sonner";
 import { runRender, type RenderUpdate } from "@/lib/render/render-client";
-import type { RenderLayout } from "@/lib/render/types";
 import { useExport } from "../use-export";
 
 vi.mock("sonner", () => ({
 	toast: { custom: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
 }));
 vi.mock("@/lib/render/render-client", () => ({ runRender: vi.fn() }));
+vi.mock("@/lib/project/project-provider", () => ({
+	useProjectId: () => "11111111-1111-4111-8111-111111111111",
+}));
 vi.mock("../export-toast", () => ({
 	ExportProgressToast: (props: { progress: number; onView: () => void }) => (
 		<button data-toast={`progress ${props.progress}`} onClick={props.onView} />
@@ -27,8 +29,6 @@ vi.mock("../export-toast", () => ({
 		/>
 	),
 }));
-
-const LAYOUT = { series: [], sequences: {} } as unknown as RenderLayout;
 
 let hook: ReturnType<typeof useExport>;
 function Reader({ onRead }: { onRead: (value: typeof hook) => void }) {
@@ -52,7 +52,7 @@ function renderReports(updates: RenderUpdate[], fails?: Error) {
 
 const startExport = () =>
 	act(async () => {
-		void hook.exportVideo(LAYOUT, "4K");
+		void hook.exportVideo("4K");
 	});
 
 /** Draws what the last `toast.custom` call would show and returns its card. */
@@ -90,7 +90,10 @@ describe("useExport", () => {
 
 		await startExport();
 
-		expect(runRender).toHaveBeenCalledWith(LAYOUT, "4K");
+		expect(runRender).toHaveBeenCalledWith(
+			"11111111-1111-4111-8111-111111111111",
+			"4K",
+		);
 		expect(hook.state).toEqual({
 			status: "done",
 			url: "/out.mp4",

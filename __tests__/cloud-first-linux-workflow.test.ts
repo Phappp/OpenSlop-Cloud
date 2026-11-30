@@ -87,4 +87,19 @@ describe("Cloud First Linux workflow", () => {
 		expect(workflow).toContain("scripts/arm64-remotion-smoke.mjs");
 		expect(workflow).toContain("docker stats --no-stream");
 	});
+
+	it("runs the authenticated project render fixture inside the production image", () => {
+		expect(workflow).toContain(
+			"Run synthetic authenticated project render inside non-root ARM64 image",
+		);
+		expect(workflow).toContain(
+			"lib/api/__tests__/project-render.integration.test.ts",
+		);
+		expect(workflow).toContain("OPENSLOP_RUN_PROJECT_RENDER=1");
+		expect(workflow).toContain(
+			"REMOTION_SERVE_URL=/tmp/openslop-project-render-bundle",
+		);
+		expect(workflow).toContain("openslop-cloud-first-project-render");
+		expect(workflow).toContain("orphaned media process");
+	});
 });

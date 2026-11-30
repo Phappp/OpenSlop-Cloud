@@ -147,7 +147,7 @@ export function ExportButton() {
 							type="button"
 							variant="generate"
 							size="sm"
-							onClick={() => exportVideo(layout, resolution)}
+							onClick={() => exportVideo(resolution)}
 							disabled={blocker !== null}
 							className="w-full"
 						>

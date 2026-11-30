@@ -8,6 +8,7 @@ const TIMEOUT_MINUTES: Record<JobConnectorType, number> = {
 	stt: 15,
 	tts: 15,
 	video: 45,
+	render: 30,
 };
 
 /** The one owner of job deadlines: a live job past its deadline is failed. */
