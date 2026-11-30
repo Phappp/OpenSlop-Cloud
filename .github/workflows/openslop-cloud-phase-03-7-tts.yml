@@ -1,0 +1,87 @@
+name: OpenSlop Phase 03.7 ARM64 TTS POC
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openslop-cloud-phase-03-7-tts
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source snapshot
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Configure pinned Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24.22.1
+
+      - name: Verify ARM64 resource envelope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "aarch64"
+          echo "Runner: ubuntu-24.04-arm"
+          echo "Architecture: $(uname -m)"
+          echo "CPU count: $(nproc)"
+          awk '/MemTotal|MemAvailable/ {printf "%s %.2f GiB\n", $1, $2/1024/1024}' /proc/meminfo
+          df -h .
+          node --version
+          test ! -e "$RUNNER_TEMP/openslop-tts-poc/models"
+          test ! -e "$RUNNER_TEMP/openslop-tts-poc/audio"
+
+      - name: Run isolated POC contract tests
+        shell: bash
+        run: node --test scripts/tests/tts-arm64-poc.node-test.mjs
+
+      - name: Verify pinned model metadata without downloading weights
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/tts-arm64-poc.mjs --verify-metadata | tee "$RUNNER_TEMP/openslop-tts-poc-summary.json"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const summary = JSON.parse(
+            fs.readFileSync(`${process.env.RUNNER_TEMP}/openslop-tts-poc-summary.json`, "utf8"),
+          );
+          if (summary.runner.architecture !== "arm64") {
+            throw new Error(`Unexpected Node architecture: ${summary.runner.architecture}`);
+          }
+          if (summary.metadataVerification.status !== "PASS") {
+            throw new Error("Pinned public model metadata was not verified");
+          }
+          if (summary.downloadedModels || summary.generatedAudio) {
+            throw new Error("The POC must not download weights or generate audio");
+          }
+          if (summary.voiceCloning !== "NOT_TESTED") {
+            throw new Error("Voice cloning must remain untested without licensed reference audio");
+          }
+          if (summary.overall !== "ARM64_TTS_BENCHMARK_BLOCKED") {
+            throw new Error(`Unexpected classification: ${summary.overall}`);
+          }
+          if (summary.models.some((model) => model.runtimeStatus !== "BLOCKED")) {
+            throw new Error("An unverified TTS candidate was marked runnable");
+          }
+          NODE
+
+      - name: Publish bounded POC summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Phase 03.7 ARM64 TTS POC"
+            echo
+            echo "This run performs metadata/license/dependency preflight only. No model weights, audio samples, or artifacts are downloaded."
+            echo
+            echo '```json'
+            cat "$RUNNER_TEMP/openslop-tts-poc-summary.json" 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
