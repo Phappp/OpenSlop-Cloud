@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AssetBundle } from "../asset-bundle";
 import { buildRenderLayout } from "@/lib/render/scene-builder";
 import { VideoSettingsSchema } from "@/lib/project/video-settings";
@@ -49,7 +49,16 @@ vi.mock("@/lib/api/local-storage", () => ({
 		else if (body instanceof Blob)
 			bytes = Buffer.from(await body.arrayBuffer());
 		else if (body instanceof ArrayBuffer) bytes = Buffer.from(body);
-		else bytes = Buffer.from(body);
+		else if (body instanceof ReadableStream) {
+			const reader = body.getReader();
+			const chunks: Buffer[] = [];
+			for (;;) {
+				const { done, value } = await reader.read();
+				if (done) break;
+				chunks.push(Buffer.from(value));
+			}
+			bytes = Buffer.concat(chunks);
+		} else bytes = Buffer.from(body);
 		objects.set(pathname, bytes);
 		return `${MEMORY_BLOB_URL}/${pathname}`;
 	},
@@ -209,7 +218,7 @@ const runQueueUntilTerminal = async (
 const runProjectRender = describe.skipIf(
 	process.env.OPENSLOP_RUN_PROJECT_RENDER !== "1",
 )("synthetic authenticated project render", () => {
-	beforeAll(() => {
+	beforeEach(() => {
 		process.env.OPENSLOP_RUNTIME_LOCAL_MODE = "1";
 		process.env.OPENSLOP_RUNTIME_LOCAL_BUCKET = "synthetic-project-render";
 		process.env.OPENSLOP_RUNTIME_BLOB_URL = MEMORY_BLOB_URL;
