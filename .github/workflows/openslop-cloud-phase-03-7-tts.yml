@@ -73,7 +73,10 @@ jobs:
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/openslop-moss-venv/bin/activate"
-          python -m unittest scripts.tests.test_moss_arm64_poc scripts.tests.test_moss_tts_quality_poc
+          python -m unittest \
+            scripts.tests.test_moss_arm64_poc \
+            scripts.tests.test_moss_tts_quality_poc \
+            scripts.tests.test_security_scan
 
       - name: Run focused provider and worker tests
         shell: bash
@@ -122,11 +125,7 @@ jobs:
             lib/providers/tts/__tests__/moss.test.ts \
             lib/api/providers/__tests__/moss.test.ts
           git diff --check
-          if rg -n --glob '!*.lock' '(OPENAI_API_KEY=|SUPABASE_SERVICE_ROLE_KEY=|BLOB_READ_WRITE_TOKEN=|BEGIN (RSA|OPENSSH|EC) PRIVATE KEY)' \
-            lib scripts .github/workflows/openslop-cloud-phase-03-7-tts.yml; then
-            echo "secret-like material found in changed source" >&2
-            exit 1
-          fi
+          python scripts/security_scan.py --root .
 
       - name: Download pinned MOSS assets and run quality matrix
         shell: bash

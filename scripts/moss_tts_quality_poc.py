@@ -10,6 +10,11 @@ import time
 from pathlib import Path
 from typing import Any, Iterable
 
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
+
 from scripts import moss_arm64_poc as base
 
 
