@@ -17,6 +17,12 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
+RUN apt-get update \
+	&& apt-get install --no-install-recommends --yes ffmpeg chromium \
+	&& rm -rf /var/lib/apt/lists/*
+
+ENV REMOTION_BROWSER_EXECUTABLE_PATH=/usr/bin/chromium
+
 RUN groupadd --system --gid 1001 openslop \
 	&& useradd --system --uid 1001 --gid openslop openslop
 

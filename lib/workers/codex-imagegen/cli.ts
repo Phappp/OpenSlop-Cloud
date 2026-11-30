@@ -11,6 +11,23 @@ export type CodexExecOptions = {
 /** The only Codex capability this worker is allowed to enable. */
 export const CODEX_IMAGE_GENERATION_FEATURE = "image_generation";
 
+/** Text turns use the same official JSONL exec boundary without image access. */
+export function buildCodexTextExecArgs({
+	cwd,
+	prompt,
+}: CodexExecOptions): string[] {
+	return [
+		"exec",
+		"--json",
+		"--skip-git-repo-check",
+		"--sandbox",
+		"read-only",
+		"--cd",
+		cwd,
+		prompt,
+	];
+}
+
 export function buildCodexExecArgs({
 	cwd,
 	prompt,

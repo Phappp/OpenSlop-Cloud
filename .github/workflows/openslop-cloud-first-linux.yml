@@ -91,6 +91,20 @@ jobs:
           console.log(JSON.stringify({ platform: process.platform, arch, versions, swc, sharp }));
           NODE
 
+      - name: Install bounded ARM64 media engine dependencies
+        if: ${{ inputs.runner == 'ubuntu-24.04-arm' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes ffmpeg chromium
+          command -v ffmpeg
+          command -v ffprobe
+          command -v chromium
+          ffmpeg -version | sed -n '1p'
+          ffprobe -version | sed -n '1p'
+          chromium --version
+
       - name: Focused Codex and runtime tests
         shell: bash
         run: |
@@ -105,9 +119,24 @@ jobs:
             lib/api/__tests__/project-context.test.ts \
             lib/api/__tests__/project-jobs.test.ts \
             lib/codex/__tests__/app-server.test.ts \
+            lib/workers/codex/__tests__/worker.test.ts \
+            lib/workers/__tests__/resource-policy.test.ts \
             lib/__tests__/runtime-config.test.ts \
             app/api/runtime-config/__tests__/route.test.ts \
             __tests__/next-config.test.ts
+
+      - name: Run bounded ARM64 media and Remotion fixtures
+        if: ${{ inputs.runner == 'ubuntu-24.04-arm' }}
+        shell: bash
+        env:
+          REMOTION_BROWSER_EXECUTABLE_PATH: /usr/bin/chromium
+        run: |
+          set -euo pipefail
+          node --test \
+            scripts/tests/arm64-media-smoke.node-test.mjs \
+            scripts/tests/arm64-remotion-smoke.node-test.mjs
+          node scripts/arm64-media-smoke.mjs
+          node scripts/arm64-remotion-smoke.mjs
 
       - name: Full offline test suite
         shell: bash
@@ -172,6 +201,21 @@ jobs:
           architecture="$(docker image inspect --format '{{.Architecture}}' "$OPENSLOP_CLOUD_IMAGE_TAG")"
           [[ "$architecture" == "arm64" ]]
           echo "Image architecture: $architecture"
+
+      - name: Verify ARM64 media tools in production image
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint sh "$OPENSLOP_CLOUD_IMAGE_TAG" -c '
+            set -eu
+            test -x /usr/bin/ffmpeg
+            test -x /usr/bin/ffprobe
+            test -x /usr/bin/chromium
+            ffmpeg -version | sed -n "1p"
+            ffprobe -version | sed -n "1p"
+            chromium --version
+          '
 
       - name: Start synthetic ARM64 container
         if: ${{ success() }}

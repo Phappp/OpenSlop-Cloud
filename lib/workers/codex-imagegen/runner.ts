@@ -1,6 +1,5 @@
 import { spawn as spawnProcess } from "node:child_process";
 import type { Readable } from "node:stream";
-import PQueue from "p-queue";
 import {
 	buildCodexExecArgs,
 	codexWorkerEnvironment,
@@ -13,6 +12,7 @@ import {
 	type ImageHandoffOptions,
 } from "./handoff";
 import { buildImageGenerationPrompt } from "./prompt";
+import { runExclusiveHeavyJob } from "../resource-policy";
 
 export type CodexImageRunOptions = {
 	cwd: string;
@@ -58,7 +58,6 @@ export type CodexRunnerDependencies = {
 	handoffGeneratedImage?: Handoff;
 };
 
-const queue = new PQueue({ concurrency: 1 });
 const IMAGE_EXTENSIONS = /\.(?:png|jpe?g|webp)$/i;
 const REPORT_PATH_KEYS = new Set(["path", "file", "filename", "output_path"]);
 
@@ -106,6 +105,12 @@ const linesFrom = (stream: Readable | null, onLine: (line: string) => void) => {
 		if (buffer.trim()) onLine(buffer);
 		return buffer;
 	};
+};
+
+const terminateChild = (child: CodexChild): void => {
+	child.kill("SIGTERM");
+	const escalation = setTimeout(() => child.kill("SIGKILL"), 1_000);
+	escalation.unref();
 };
 
 async function runOnce(
@@ -160,7 +165,7 @@ async function runOnce(
 		const timer = setTimeout(() => {
 			if (settled) return;
 			settled = true;
-			child.kill("SIGTERM");
+			terminateChild(child);
 			reject(
 				new Error(`Codex image generation timed out after ${timeoutMs}ms`),
 			);
@@ -168,7 +173,7 @@ async function runOnce(
 		const abort = () => {
 			if (settled) return;
 			settled = true;
-			child.kill("SIGTERM");
+			terminateChild(child);
 			reject(new Error("Codex image generation was aborted"));
 		};
 		options.signal?.addEventListener("abort", abort, { once: true });
@@ -221,5 +226,5 @@ export function runCodexImageGeneration(
 	options: CodexImageRunOptions,
 	dependencies: CodexRunnerDependencies = {},
 ): Promise<CodexImageRunResult> {
-	return queue.add(() => runOnce(options, dependencies));
+	return runExclusiveHeavyJob(() => runOnce(options, dependencies));
 }
