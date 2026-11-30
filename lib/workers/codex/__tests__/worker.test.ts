@@ -12,26 +12,27 @@ const scope = {
 	projectId: "project-1",
 } as const;
 
-function child() {
-	const stdout = new PassThrough();
-	const stderr = new PassThrough();
-	return {
-		stdout,
-		stderr,
-		kill: vi.fn(() => true),
-		on(event: "error" | "close", listener: (...args: never[]) => void) {
-			if (event === "error") this.errorListener = listener;
-			else this.closeListener = listener;
-			return this;
-		},
-		errorListener: undefined as ((error: Error) => void) | undefined,
-		closeListener: undefined as ((code: number | null) => void) | undefined,
-	};
+class FakeChild {
+	readonly stdout = new PassThrough();
+	readonly stderr = new PassThrough();
+	readonly kill = vi.fn(() => true);
+	errorListener: ((error: Error) => void) | undefined;
+	closeListener: ((code: number | null) => void) | undefined;
+
+	on(event: "error", listener: (error: Error) => void): this;
+	on(event: "close", listener: (code: number | null) => void): this;
+	on(
+		event: "error" | "close",
+		listener: ((error: Error) => void) | ((code: number | null) => void),
+	): this {
+		if (event === "error")
+			this.errorListener = listener as (error: Error) => void;
+		else this.closeListener = listener as (code: number | null) => void;
+		return this;
+	}
 }
 
-function dependenciesFor(
-	fakeChild: ReturnType<typeof child>,
-): CodexWorkerDependencies {
+function dependenciesFor(fakeChild: FakeChild): CodexWorkerDependencies {
 	return {
 		spawn: vi.fn(() => fakeChild) as never,
 		resolveCli: () => ({ nodePath: "node", scriptPath: "codex.js" }),
@@ -59,7 +60,7 @@ describe("Codex worker boundary", () => {
 	});
 
 	it("runs a bounded read-only text turn through the JSONL CLI", async () => {
-		const fakeProcess = child();
+		const fakeProcess = new FakeChild();
 		const promise = runCodexWorker(
 			{
 				operation: "text",
@@ -83,7 +84,7 @@ describe("Codex worker boundary", () => {
 	});
 
 	it("fails malformed output and cleans up on cancellation", async () => {
-		const malformed = child();
+		const malformed = new FakeChild();
 		const malformedPromise = runCodexWorker(
 			{
 				operation: "text",
@@ -98,7 +99,7 @@ describe("Codex worker boundary", () => {
 		malformed.closeListener?.(0);
 		await expect(malformedPromise).rejects.toThrow("malformed");
 
-		const cancelled = child();
+		const cancelled = new FakeChild();
 		const controller = new AbortController();
 		const cancelledPromise = runCodexWorker(
 			{
@@ -116,7 +117,7 @@ describe("Codex worker boundary", () => {
 	});
 
 	it("times out a hung child without retrying", async () => {
-		const hung = child();
+		const hung = new FakeChild();
 		await expect(
 			runCodexWorker(
 				{
