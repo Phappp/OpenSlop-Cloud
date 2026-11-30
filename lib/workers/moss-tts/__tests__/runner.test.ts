@@ -53,8 +53,8 @@ function childThatReturns(result: object) {
 const options = {
 	text: "Hello",
 	voice: "Ava",
-	modelDir: "C:/models",
-	sourceDir: "C:/source",
+	modelDir: path.join(tmpdir(), "openslop-moss-models"),
+	sourceDir: path.join(tmpdir(), "openslop-moss-source"),
 	destination: testDestination,
 	timeoutMs: 500,
 };
@@ -86,7 +86,7 @@ describe("runMossTts", () => {
 		expect(JSON.parse(String(stdin.read()))).toMatchObject({
 			text: "Hello",
 			voice: "Ava",
-			modelDir: "C:/models",
+			modelDir: options.modelDir,
 		});
 	});
 
