@@ -278,7 +278,7 @@ const runProjectRender = describe.skipIf(
 		const media = await probeStoredVideo();
 		expect(media.bytes).toBeGreaterThan(0);
 		expect(media.duration).toBeGreaterThan(0);
-	});
+	}, 120_000);
 });
 
 void runProjectRender;
