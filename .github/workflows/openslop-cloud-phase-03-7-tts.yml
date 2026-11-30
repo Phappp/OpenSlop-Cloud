@@ -1,4 +1,4 @@
-name: OpenSlop Phase 03.7 ARM64 TTS POC
+name: OpenSlop Phase 03.7.1 MOSS ARM64 Inference
 
 on:
   workflow_dispatch:
@@ -11,17 +11,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  preflight:
+  inference:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     steps:
       - name: Checkout source snapshot
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Configure pinned Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24.22.1
 
       - name: Verify ARM64 resource envelope
         shell: bash
@@ -34,54 +29,104 @@ jobs:
           awk '/MemTotal|MemAvailable/ {printf "%s %.2f GiB\n", $1, $2/1024/1024}' /proc/meminfo
           df -h .
           node --version
-          test ! -e "$RUNNER_TEMP/openslop-tts-poc/models"
-          test ! -e "$RUNNER_TEMP/openslop-tts-poc/audio"
+          python3.12 --version
+          test ! -e "$RUNNER_TEMP/openslop-moss-arm64-poc/models"
+          test ! -e "$RUNNER_TEMP/openslop-moss-arm64-poc/audio"
 
-      - name: Run isolated POC contract tests
+      - name: Run existing metadata contract tests
         shell: bash
         run: node --test scripts/tests/tts-arm64-poc.node-test.mjs
 
-      - name: Verify pinned model metadata without downloading weights
+      - name: Install bounded ARM64 inference system libraries
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/tts-arm64-poc.mjs --verify-metadata | tee "$RUNNER_TEMP/openslop-tts-poc-summary.json"
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes ffmpeg libsndfile1 python3.12-venv
+          command -v ffprobe
+          ffprobe -version | sed -n '1p'
 
-          const summary = JSON.parse(
-            fs.readFileSync(`${process.env.RUNNER_TEMP}/openslop-tts-poc-summary.json`, "utf8"),
-          );
-          if (summary.runner.architecture !== "arm64") {
-            throw new Error(`Unexpected Node architecture: ${summary.runner.architecture}`);
-          }
-          if (summary.metadataVerification.status !== "PASS") {
-            throw new Error("Pinned public model metadata was not verified");
-          }
-          if (summary.downloadedModels || summary.generatedAudio) {
-            throw new Error("The POC must not download weights or generate audio");
-          }
-          if (summary.voiceCloning !== "NOT_TESTED") {
-            throw new Error("Voice cloning must remain untested without licensed reference audio");
-          }
-          if (summary.overall !== "ARM64_TTS_BENCHMARK_BLOCKED") {
-            throw new Error(`Unexpected classification: ${summary.overall}`);
-          }
-          if (summary.models.some((model) => model.runtimeStatus !== "BLOCKED")) {
-            throw new Error("An unverified TTS candidate was marked runnable");
-          }
-          NODE
+      - name: Install pinned ARM64 Python wheels
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -m venv "$RUNNER_TEMP/openslop-moss-venv"
+          source "$RUNNER_TEMP/openslop-moss-venv/bin/activate"
+          python --version
+          PIP_NO_CACHE_DIR=1 python -m pip install \
+            --disable-pip-version-check \
+            --no-cache-dir \
+            --requirement scripts/moss-arm64-requirements.txt
+          python -m pip list --format=freeze
 
-      - name: Publish bounded POC summary
+      - name: Run MOSS POC unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/openslop-moss-venv/bin/activate"
+          python -m unittest scripts.tests.test_moss_arm64_poc
+
+      - name: Download pinned MOSS assets and run real ARM64 inference
+        shell: bash
+        env:
+          OMP_NUM_THREADS: "2"
+          OPENBLAS_NUM_THREADS: "2"
+          MKL_NUM_THREADS: "2"
+          NUMEXPR_NUM_THREADS: "2"
+          PYTHONNOUSERSITE: "1"
+          PIP_NO_CACHE_DIR: "1"
+        run: |
+          set +e
+          set -o pipefail
+          source "$RUNNER_TEMP/openslop-moss-venv/bin/activate"
+          ulimit -v 8388608
+          taskset --cpu-list 0,1 \
+            python scripts/moss_arm64_poc.py \
+              --work-dir "$RUNNER_TEMP/openslop-moss-arm64-poc" \
+            | tee "$RUNNER_TEMP/moss-arm64-summary.json"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [[ "$status" -ne 0 ]]; then
+            echo "MOSS ARM64 inference failed with exit code $status" >&2
+            exit "$status"
+          fi
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          summary = json.loads(
+              Path(os.environ["RUNNER_TEMP"], "moss-arm64-summary.json").read_text()
+          )
+          if summary.get("status") != "PASS":
+              raise SystemExit(f"unexpected inference status: {summary.get('status')}")
+          if not summary.get("cleanup", {}).get("temporaryWorkDirectoryRemoved"):
+              raise SystemExit("temporary work directory was not removed")
+          if not summary.get("downloads"):
+              raise SystemExit("no model downloads were recorded")
+          if not summary.get("inference", {}).get("shortSamples"):
+              raise SystemExit("no short speech samples were recorded")
+          PY
+
+      - name: Publish inference summary
         if: always()
         shell: bash
         run: |
           {
-            echo "## Phase 03.7 ARM64 TTS POC"
+            echo "## Phase 03.7.1 MOSS ARM64 inference"
             echo
-            echo "This run performs metadata/license/dependency preflight only. No model weights, audio samples, or artifacts are downloaded."
+            echo "Weights and generated audio are temporary only; no artifacts are uploaded."
             echo
             echo '```json'
-            cat "$RUNNER_TEMP/openslop-tts-poc-summary.json" 2>/dev/null || true
+            cat "$RUNNER_TEMP/moss-arm64-summary.json" 2>/dev/null || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Final temporary-data cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/openslop-moss-arm64-poc" "$RUNNER_TEMP/openslop-moss-venv"
+          test ! -e "$RUNNER_TEMP/openslop-moss-arm64-poc/models"
+          test ! -e "$RUNNER_TEMP/openslop-moss-arm64-poc/audio"

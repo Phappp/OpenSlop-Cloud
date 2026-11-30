@@ -1,0 +1,6 @@
+--only-binary=:all:
+numpy==2.5.5
+onnxruntime==1.26.0
+scipy==1.18.1
+soundfile==0.14.0
+sentencepiece==0.2.3
