@@ -37,6 +37,7 @@ export const PROVIDERS = [
 	"runware",
 	"cartesia",
 	"elevenlabs",
+	"moss",
 ] as const;
 
 export const ProviderSchema = z.enum(PROVIDERS);

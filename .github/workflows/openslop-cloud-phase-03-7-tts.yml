@@ -1,4 +1,4 @@
-name: OpenSlop Phase 03.7.1 MOSS ARM64 Inference
+name: OpenSlop Phase 03.7.2 MOSS TTS quality and provider validation
 
 on:
   workflow_dispatch:
@@ -7,13 +7,21 @@ permissions:
   contents: read
 
 concurrency:
-  group: openslop-cloud-phase-03-7-tts
+  group: openslop-cloud-phase-03-7-2-tts
   cancel-in-progress: false
 
 jobs:
-  inference:
+  moss-tts:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      NUMEXPR_NUM_THREADS: "2"
+      PYTHONNOUSERSITE: "1"
+      PIP_NO_CACHE_DIR: "1"
+      MOSS_VOICE_RIGHTS_CONFIRMED: "false"
     steps:
       - name: Checkout source snapshot
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -30,14 +38,14 @@ jobs:
           df -h .
           node --version
           python3.12 --version
-          test ! -e "$RUNNER_TEMP/openslop-moss-arm64-poc/models"
-          test ! -e "$RUNNER_TEMP/openslop-moss-arm64-poc/audio"
+          test ! -e "$RUNNER_TEMP/openslop-moss-arm64-quality/models"
+          test ! -e "$RUNNER_TEMP/moss-tts-quality-samples"
 
       - name: Run existing metadata contract tests
         shell: bash
         run: node --test scripts/tests/tts-arm64-poc.node-test.mjs
 
-      - name: Install bounded ARM64 inference system libraries
+      - name: Install bounded ARM64 system libraries
         shell: bash
         run: |
           set -euo pipefail
@@ -46,6 +54,10 @@ jobs:
           command -v ffprobe
           ffprobe -version | sed -n '1p'
 
+      - name: Install locked JavaScript dependencies
+        shell: bash
+        run: npm ci --ignore-scripts
+
       - name: Install pinned ARM64 Python wheels
         shell: bash
         run: |
@@ -53,41 +65,85 @@ jobs:
           python3.12 -m venv "$RUNNER_TEMP/openslop-moss-venv"
           source "$RUNNER_TEMP/openslop-moss-venv/bin/activate"
           python --version
-          PIP_NO_CACHE_DIR=1 python -m pip install \
-            --disable-pip-version-check \
-            --no-cache-dir \
-            --requirement scripts/moss-arm64-requirements.txt
+          python -m pip install --disable-pip-version-check --no-cache-dir --requirement scripts/moss-arm64-requirements.txt
           python -m pip list --format=freeze
 
-      - name: Run MOSS POC unit tests
+      - name: Run MOSS POC and quality unit tests
         shell: bash
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/openslop-moss-venv/bin/activate"
-          python -m unittest scripts.tests.test_moss_arm64_poc
+          python -m unittest scripts.tests.test_moss_arm64_poc scripts.tests.test_moss_tts_quality_poc
 
-      - name: Download pinned MOSS assets and run real ARM64 inference
+      - name: Run focused provider and worker tests
         shell: bash
-        env:
-          OMP_NUM_THREADS: "2"
-          OPENBLAS_NUM_THREADS: "2"
-          MKL_NUM_THREADS: "2"
-          NUMEXPR_NUM_THREADS: "2"
-          PYTHONNOUSERSITE: "1"
-          PIP_NO_CACHE_DIR: "1"
+        run: |
+          set -euo pipefail
+          npm run test:run -- --maxWorkers=1 \
+            lib/workers/moss-tts/__tests__/runner.test.ts \
+            lib/providers/tts/__tests__/moss.test.ts \
+            lib/api/providers/__tests__/moss.test.ts \
+            lib/api/__tests__/asset-bundle.test.ts \
+            lib/connectors/__tests__/provider-search.test.ts \
+            lib/providers/__tests__/cartesia-tts.test.ts
+
+      - name: Run full Vitest suite
+        shell: bash
+        run: npm run test:run -- --maxWorkers=1
+
+      - name: Typecheck
+        shell: bash
+        run: npm run typecheck
+
+      - name: ESLint
+        shell: bash
+        run: npm run lint
+
+      - name: Formatting and security contract checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --no-install prettier --check \
+            .github/workflows/openslop-cloud-phase-03-7-tts.yml \
+            lib/api/generation-schema.ts \
+            lib/api/handlers/base.ts \
+            lib/api/providers/moss.ts \
+            lib/api/route-families.ts \
+            lib/connectors/provider-catalog.ts \
+            lib/connectors/tts/models.ts \
+            lib/connectors/tts/moss/models.ts \
+            lib/connectors/types.ts \
+            lib/providers/tts/moss.ts \
+            lib/workers/moss-tts/model.ts \
+            lib/workers/moss-tts/runner.ts \
+            scripts/install-moss-model.mjs \
+            scripts/moss-model-manifest.json \
+            lib/workers/moss-tts/__tests__/runner.test.ts \
+            lib/providers/tts/__tests__/moss.test.ts \
+            lib/api/providers/__tests__/moss.test.ts
+          git diff --check
+          if rg -n --glob '!*.lock' '(OPENAI_API_KEY=|SUPABASE_SERVICE_ROLE_KEY=|BLOB_READ_WRITE_TOKEN=|BEGIN (RSA|OPENSSH|EC) PRIVATE KEY)' \
+            lib scripts .github/workflows/openslop-cloud-phase-03-7-tts.yml; then
+            echo "secret-like material found in changed source" >&2
+            exit 1
+          fi
+
+      - name: Download pinned MOSS assets and run quality matrix
+        shell: bash
         run: |
           set +e
           set -o pipefail
           source "$RUNNER_TEMP/openslop-moss-venv/bin/activate"
           ulimit -v 8388608
           taskset --cpu-list 0,1 \
-            python scripts/moss_arm64_poc.py \
-              --work-dir "$RUNNER_TEMP/openslop-moss-arm64-poc" \
-            | tee "$RUNNER_TEMP/moss-arm64-summary.json"
+            python scripts/moss_tts_quality_poc.py \
+              --work-dir "$RUNNER_TEMP/openslop-moss-arm64-quality" \
+              --artifact-dir "$RUNNER_TEMP/moss-tts-quality-samples" \
+            | tee "$RUNNER_TEMP/moss-tts-quality-summary.json"
           status=${PIPESTATUS[0]}
           set -e
           if [[ "$status" -ne 0 ]]; then
-            echo "MOSS ARM64 inference failed with exit code $status" >&2
+            echo "MOSS TTS quality validation failed with exit code $status" >&2
             exit "$status"
           fi
           python - <<'PY'
@@ -95,30 +151,58 @@ jobs:
           import os
           from pathlib import Path
 
-          summary = json.loads(
-              Path(os.environ["RUNNER_TEMP"], "moss-arm64-summary.json").read_text()
-          )
+          summary = json.loads(Path(os.environ["RUNNER_TEMP"], "moss-tts-quality-summary.json").read_text())
           if summary.get("status") != "PASS":
-              raise SystemExit(f"unexpected inference status: {summary.get('status')}")
-          if not summary.get("cleanup", {}).get("temporaryWorkDirectoryRemoved"):
-              raise SystemExit("temporary work directory was not removed")
-          if not summary.get("downloads"):
-              raise SystemExit("no model downloads were recorded")
-          if not summary.get("inference", {}).get("shortSamples"):
-              raise SystemExit("no short speech samples were recorded")
+              raise SystemExit(f"unexpected quality status: {summary.get('status')}")
+          if not summary.get("cases") or len(summary["cases"]) < 6:
+              raise SystemExit("quality matrix is incomplete")
+          if summary.get("artifact", {}).get("includesWeights"):
+              raise SystemExit("quality artifact unexpectedly contains model weights")
           PY
 
-      - name: Publish inference summary
+      - name: Prepare conditional synthetic quality artifact
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          sample_dir="$RUNNER_TEMP/moss-tts-quality-samples"
+          if [[ "${MOSS_VOICE_RIGHTS_CONFIRMED}" != "true" ]]; then
+            echo "Artifact upload skipped: built-in voice redistribution rights remain pending owner review."
+            echo "MOSS_ARTIFACT_UPLOAD=SKIPPED_RIGHTS_PENDING" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          find "$sample_dir" -type f -name '*.wav' -print0 | while IFS= read -r -d '' file; do
+            ffmpeg -hide_banner -loglevel error -y -i "$file" -codec:a libmp3lame -q:a 5 "${file%.wav}.mp3"
+            rm -f "$file"
+          done
+          if find "$sample_dir" -type f \( -name '*.onnx' -o -name '*.data' -o -name '*.model' \) | grep -q .; then
+            echo "model files are not allowed in the quality artifact" >&2
+            exit 1
+          fi
+          bytes=$(du -sb "$sample_dir" | cut -f1)
+          test "$bytes" -le 26214400
+          echo "MOSS_ARTIFACT_UPLOAD=ENABLED" >> "$GITHUB_ENV"
+
+      - name: Upload synthetic quality samples
+        if: success() && env.MOSS_ARTIFACT_UPLOAD == 'ENABLED'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: moss-tts-quality-samples
+          path: ${{ runner.temp }}/moss-tts-quality-samples
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Publish quality summary
         if: always()
         shell: bash
         run: |
           {
-            echo "## Phase 03.7.1 MOSS ARM64 inference"
+            echo "## Phase 03.7.2 MOSS TTS quality and provider validation"
             echo
-            echo "Weights and generated audio are temporary only; no artifacts are uploaded."
+            echo "Artifact policy: built-in voice rights must be reviewed before publication."
             echo
             echo '```json'
-            cat "$RUNNER_TEMP/moss-arm64-summary.json" 2>/dev/null || true
+            cat "$RUNNER_TEMP/moss-tts-quality-summary.json" 2>/dev/null || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -127,6 +211,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rm -rf "$RUNNER_TEMP/openslop-moss-arm64-poc" "$RUNNER_TEMP/openslop-moss-venv"
-          test ! -e "$RUNNER_TEMP/openslop-moss-arm64-poc/models"
-          test ! -e "$RUNNER_TEMP/openslop-moss-arm64-poc/audio"
+          rm -rf "$RUNNER_TEMP/openslop-moss-arm64-quality" "$RUNNER_TEMP/openslop-moss-venv" "$RUNNER_TEMP/moss-tts-quality-samples"
+          test ! -e "$RUNNER_TEMP/openslop-moss-arm64-quality/models"
+          test ! -e "$RUNNER_TEMP/moss-tts-quality-samples"

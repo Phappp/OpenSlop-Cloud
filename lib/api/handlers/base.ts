@@ -1,4 +1,5 @@
 import { vendorParams } from "@/lib/connectors/models";
+import { isLocalProvider } from "@/lib/connectors/provider-catalog";
 import type { ModelRef } from "@/lib/connectors/types";
 import type { ProviderType } from "@/lib/providers/types";
 import type { BundleResponse } from "../asset-bundle";
@@ -21,7 +22,7 @@ export const providerForJob = <K extends ProviderType>(
 		job.user_id,
 		type,
 		job.request,
-		job.request.provider === "codex" && job.id && job.project_id
+		isLocalProvider(job.request.provider) && job.id && job.project_id
 			? {
 					jobId: job.id,
 					userId: job.user_id,

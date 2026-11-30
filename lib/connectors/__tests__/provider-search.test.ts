@@ -20,6 +20,7 @@ describe("searchProviders", () => {
 			"runware",
 			"cartesia",
 			"elevenlabs",
+			"moss",
 		]);
 	});
 
@@ -57,7 +58,11 @@ describe("searchProviders", () => {
 
 	it("narrows to the capability being browsed", () => {
 		expect(names("", capabilities("videos"))).toEqual(["openslop", "runware"]);
-		expect(names("", capabilities("speech"))).toEqual(["openslop", "cartesia"]);
+		expect(names("", capabilities("speech"))).toEqual([
+			"openslop",
+			"cartesia",
+			"moss",
+		]);
 	});
 
 	// A model can only be reached through a provider the filter still allows.

@@ -5,6 +5,7 @@ import { THINKING_LEVELS } from "@/lib/connectors/llm/enums";
 import { hasModel, listModels } from "@/lib/connectors/models";
 import {
 	isByokProvider,
+	isLocalProvider,
 	MANAGED_PROVIDER,
 	type BYOKProvider,
 } from "@/lib/connectors/provider-catalog";
@@ -60,7 +61,7 @@ export const localModel = (type: ConnectorType): z.ZodType<ModelRef> =>
 		.object({ provider: localProviderField, model: z.string() })
 		.refine((pick) => hasModel(type, pick), {
 			error: `Invalid model. Supported: ${listModels(type)
-				.filter(({ provider }) => provider === "codex")
+				.filter(({ provider }) => isLocalProvider(provider))
 				.map(({ model }) => model)
 				.join(", ")}`,
 		});

@@ -15,6 +15,7 @@ import {
 import { createJob } from "./jobs";
 import { byokProviderFor } from "./providers/byok";
 import { codexProviderFor } from "./providers/codex";
+import { mossProviderFor } from "./providers/moss";
 import { hostedProviderFor } from "./providers/openslop";
 import {
 	createHostedRouteHandler,
@@ -72,7 +73,9 @@ export const LOCAL: RouteFamily<ModelRef> = {
 	createHandler: createSessionRouteHandler,
 	model: localModel,
 	providerFor: (userId, type, picked, scope) =>
-		codexProviderFor(userId, type, picked.model, scope),
+		picked.provider === "moss"
+			? mossProviderFor(userId, type, picked.model, scope)
+			: codexProviderFor(userId, type, picked.model, scope),
 	recordSpend: async () => {},
 };
 

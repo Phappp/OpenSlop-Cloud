@@ -51,6 +51,12 @@ export const PROVIDER_CATALOG: Record<typeof MANAGED_PROVIDER, ProviderMeta> &
 		mark: { src: "/icons/cartesia.svg", masked: true },
 		keysUrl: "https://play.cartesia.ai/keys",
 	},
+	moss: {
+		name: "MOSS TTS",
+		description:
+			"Opt-in local CPU speech from a pinned MOSS-TTS-Nano ONNX install; no automatic downloads.",
+		mark: { src: "/openslop-mark.svg", masked: true },
+	},
 	elevenlabs: {
 		name: "ElevenLabs",
 		description: "Sound effects and music generation from a text prompt.",
@@ -61,7 +67,7 @@ export const PROVIDER_CATALOG: Record<typeof MANAGED_PROVIDER, ProviderMeta> &
 
 export const MANAGED_PROVIDER = "openslop" as const;
 
-export const LOCAL_PROVIDERS = ["codex"] as const;
+export const LOCAL_PROVIDERS = ["codex", "moss"] as const;
 
 export type LocalProvider = (typeof LOCAL_PROVIDERS)[number];
 
