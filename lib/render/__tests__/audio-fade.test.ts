@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	audioFadeSec,
 	LOOP_CROSSFADE_SEC,
+	SPEECH_EDGE_FADE_SEC,
 	loopCrossfadeSec,
 	loopStrideSec,
 } from "../audio-fade";
@@ -75,9 +76,11 @@ describe("audioFadeSec", () => {
 		expect(audioFadeSec(el({ loops: 3 }))).toBe(LOOP_CROSSFADE_SEC);
 	});
 
-	it("holds a one-shot effect and speech at full volume", () => {
+	it("keeps one-shot effects flat and gives speech a short edge fade", () => {
 		expect(audioFadeSec(el({ loops: 1 }))).toBe(0);
-		expect(audioFadeSec(el({ type: "speech", role: "overlay" }))).toBe(0);
+		expect(audioFadeSec(el({ type: "speech", role: "overlay" }))).toBe(
+			SPEECH_EDGE_FADE_SEC,
+		);
 	});
 });
 

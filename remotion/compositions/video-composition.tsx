@@ -20,7 +20,7 @@ import {
 } from "@/lib/render/transitions";
 import { audioFadeSec } from "@/lib/render/audio-fade";
 import { getPresentation } from "@/lib/render/transition-presentations";
-import { audioVolume } from "@/lib/render/audio-volume";
+import { audioVolume, audioVolumeFadeOut } from "@/lib/render/audio-volume";
 import { volumeToGain } from "@/lib/canvas/element-attributes";
 import { CONTENT_TYPES } from "@/lib/canvas/types";
 import { Captions } from "../components/captions";
@@ -44,13 +44,19 @@ function AudioSequence({ element }: { element: ResolvedElement }) {
 	const gain = volumeToGain(element.volume);
 	const fadeFrames = toFrames(audioFadeSec(element), fps);
 	const volume = useMemo(
-		() => audioVolume(gain, durationInFrames, fadeFrames),
-		[gain, durationInFrames, fadeFrames],
+		() =>
+			element.type === "speech"
+				? audioVolumeFadeOut(gain, durationInFrames, fadeFrames)
+				: audioVolume(gain, durationInFrames, fadeFrames),
+		[element.type, gain, durationInFrames, fadeFrames],
 	);
+	const trimStart = toFrames(element.trimStartSec, fps);
+	const trimEnd = toFrames(element.trimStartSec + element.trimDurationSec, fps);
 	return (
 		<Audio
 			src={element.url}
-			trimBefore={toFrames(element.trimStartSec, fps)}
+			trimBefore={trimStart}
+			trimAfter={Math.max(trimStart + 1, trimEnd)}
 			volume={volume}
 			fallbackHtml5AudioProps={fallbackHtml5AudioProps}
 		/>

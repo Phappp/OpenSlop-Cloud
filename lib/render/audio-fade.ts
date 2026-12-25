@@ -8,6 +8,9 @@ import type { ResolvedElement } from "./types";
  */
 export const LOOP_CROSSFADE_SEC = 0.15;
 
+/** Short narration tail fade to remove boundary clicks/residue. */
+export const SPEECH_EDGE_FADE_SEC = 0.125;
+
 /** Half a copy is the ceiling, past which the copies would fade through each other end to end rather than at the seam. */
 export function loopCrossfadeSec(element: ResolvedElement): number {
 	if (element.role !== "effect" || element.loops < 2) return 0;
@@ -25,6 +28,7 @@ export function loopStrideSec(element: ResolvedElement): number {
  * copy so the two sum to a constant.
  */
 export function audioFadeSec(element: ResolvedElement): number {
+	if (element.type === "speech") return SPEECH_EDGE_FADE_SEC;
 	return element.role === "background"
 		? AUDIO_FADE_SEC
 		: loopCrossfadeSec(element);

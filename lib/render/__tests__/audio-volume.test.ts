@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audioVolume } from "../audio-volume";
+import { audioVolume, audioVolumeFadeOut } from "../audio-volume";
 
 describe("audioVolume", () => {
 	it("returns the scalar multiplier when no fade is needed", () => {
@@ -60,5 +60,15 @@ describe("audioVolume", () => {
 
 	it("returns the multiplier when fadeFrames is negative", () => {
 		expect(audioVolume(0.7, 100, -5)).toBe(0.7);
+	});
+
+	it("fades narration only at the tail", () => {
+		const volume = audioVolumeFadeOut(1, 24, 3);
+		if (typeof volume !== "function") throw new Error("Expected function");
+		expect(volume(0)).toBe(1);
+		expect(volume(21)).toBe(1);
+		expect(volume(22)).toBeCloseTo(2 / 3, 5);
+		expect(volume(23)).toBeCloseTo(1 / 3, 5);
+		expect(volume(24)).toBe(0);
 	});
 });
