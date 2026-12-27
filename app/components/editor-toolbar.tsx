@@ -20,6 +20,7 @@ import { useSloppy } from "./sloppy/sloppy-provider";
 import { WAIT_FOR_SLOPPY } from "./sloppy/turn-display";
 import { ExportButton } from "./player/export-button";
 import { ToolbarProjectCost } from "./project-cost-badge";
+import { ProjectTransfer } from "./project-transfer";
 import editorStyles from "./editor.module.css";
 
 function Breadcrumbs() {
@@ -119,6 +120,7 @@ function EditorToolbarComponent() {
 					{busy ? <Spinner /> : allGenerated ? <Check /> : <Sparkles />}
 					<span className="hidden sm:inline">{generateLabel}</span>
 				</Button>
+				<ProjectTransfer />
 				<ExportButton />
 			</div>
 		</div>

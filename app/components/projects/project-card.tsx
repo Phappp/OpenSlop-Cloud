@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useState } from "react";
 import type { ProjectRow } from "@/lib/project/api";
 import { ImageWithShimmer } from "@/lib/components/image-with-shimmer";
 import { DeleteButton } from "@/components/ui/delete-button";
@@ -26,10 +27,11 @@ export function ProjectCard({
 						<ProjectThumbnail url={project.thumbnail_url} name={project.name} />
 					</div>
 				</Link>
-				<div className="absolute top-2 right-2 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+				<div className="absolute top-2 right-2 z-10">
 					<DeleteButton
 						ariaLabel={`Delete ${project.name}`}
 						chip
+						className="bg-background/90 shadow-sm"
 						onClick={onDelete}
 					/>
 				</div>
@@ -50,9 +52,10 @@ export function ProjectCard({
 }
 
 function ProjectThumbnail({ url, name }: { url: string | null; name: string }) {
+	const [failedUrl, setFailedUrl] = useState<string | null>(null);
 	const className =
 		"object-cover transition-transform duration-500 ease-out group-hover:scale-105";
-	if (!url) {
+	if (!url || failedUrl === url) {
 		return (
 			<div className="absolute inset-0 flex items-center justify-center text-label text-muted-foreground">
 				No preview
@@ -63,6 +66,7 @@ function ProjectThumbnail({ url, name }: { url: string | null; name: string }) {
 		return (
 			<video
 				src={url}
+				onError={() => setFailedUrl(url)}
 				aria-label={name}
 				muted
 				playsInline
@@ -74,6 +78,8 @@ function ProjectThumbnail({ url, name }: { url: string | null; name: string }) {
 	return (
 		<ImageWithShimmer
 			src={url}
+			unoptimized
+			onError={() => setFailedUrl(url)}
 			alt={name}
 			fill
 			sizes="(min-width: 80rem) 200px, (min-width: 48rem) 25vw, 50vw"

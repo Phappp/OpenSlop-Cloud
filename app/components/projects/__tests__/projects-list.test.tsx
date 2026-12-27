@@ -65,6 +65,29 @@ const pendingDelete = () => {
 
 const settle = () => act(async () => {});
 
+it("loads runtime storage thumbnails directly and isolates broken previews", () => {
+	const url =
+		"http://127.0.0.1:32037/storage/v1/object/public/blob/assets/image/codex/test/output.png";
+	act(() =>
+		root.render(
+			<ProjectsList
+				key="runtime"
+				initialProjects={[
+					{ ...project("A"), thumbnail_url: url },
+					project("B"),
+				]}
+			/>,
+		),
+	);
+	const image = container.querySelector('img[alt="A"]');
+	expect(image?.getAttribute("src")).toBe(url);
+	act(() => {
+		image?.dispatchEvent(new Event("error"));
+	});
+	expect(container.querySelector('img[alt="A"]')).toBeNull();
+	expect(cardNames()).toEqual(["A", "B"]);
+});
+
 describe("ProjectsList delete", () => {
 	it("hides the card while the delete is in flight and keeps it gone on success", async () => {
 		const request = pendingDelete();
