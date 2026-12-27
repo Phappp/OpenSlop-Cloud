@@ -1,0 +1,45 @@
+{
+  "runId": "20261227T040748Z-e5f1962a",
+  "task": "Create reusable multi-topic storytelling skill",
+  "status": "completed",
+  "startedAt": "2026-12-27T04:07:48.652802Z",
+  "finishedAt": "2026-12-27T04:14:04.876622Z",
+  "selectedLessonIds": [
+    "audio-transition-artifact",
+    "flux-empty-insert-geometry",
+    "nox-dry-run-reference-budget-v1",
+    "omnivoice-windows-stdin-must-use-utf8-v1",
+    "scene-prompt-visible-subjects",
+    "vastai-ssh-bootstrap-retry",
+    "flux-split-panel-shot-review",
+    "local-voice-preview-requires-project-scope-v1"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Added .agents/skills/story-production and bumped self-improving to 1.0.8"
+  ],
+  "evidence": [
+    ".agents/skills/story-production/SKILL.md: reusable workflow and invariants",
+    ".agents/skills/story-production/references/scene-schema.md: manifest contract",
+    ".agents/skills/story-production/scripts/validate_manifest.py: PASS/FAIL fixture behavior",
+    ".agents/skills/story-production/regression/cases.json: regression cases",
+    ".agents/skills/self-improving/knowledge/lessons.jsonl: story-production-manifest-v1"
+  ],
+  "outcome": "Created story-production 1.0.0 with topic-neutral Story Bible, scene schema, prompt workflow, quality gates, regression cases and offline validator. Validator passed on a valid fixture and correctly rejected an invalid fixture; skill and self-improving system validation passed.",
+  "quality": {
+    "correctness": 5,
+    "stability": 4,
+    "quality": 4,
+    "efficiency": 5,
+    "reusability": 5
+  },
+  "newKnowledgeIds": [
+    "story-production-manifest-v1"
+  ],
+  "unresolvedIssues": [
+    "Visual quality and live provider behavior still require a separate project run; this skill only gates planning and offline validation."
+  ]
+}

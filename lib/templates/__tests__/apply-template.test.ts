@@ -1,5 +1,5 @@
 import type { Editor } from "slate";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	assetText,
 	namesOfKind,
@@ -81,6 +81,18 @@ describe("applyTemplate", () => {
 		);
 	});
 
+	it("selects narrated stills and direct cuts for Last Signal", () => {
+		store.getState().updateVideoSettings({ transitionType: "fade" });
+		vi.stubGlobal("window", { location: { origin: "http://localhost:3001" } });
+		try {
+			apply("last-signal");
+		} finally {
+			vi.unstubAllGlobals();
+		}
+		expect(settings().format).toBe("faceless");
+		expect(store.getState().videoSettings.transitionType).toBe("none");
+	});
+
 	it("records which template the project writes against", () => {
 		apply("pov-life");
 		expect(settings().template).toBe("pov-life");
@@ -103,6 +115,34 @@ describe("applyTemplate", () => {
 	it("sets the video length the template is written for", () => {
 		apply("pov-life");
 		expect(settings().length).toBe(getTemplate("pov-life").length);
+	});
+
+	it("applies all four Last Signal references in order on the app origin", () => {
+		const origin = "http://localhost:3000";
+		vi.stubGlobal("window", { location: { origin } });
+		try {
+			apply("last-signal");
+			expect(referenceUrls(assets())).toEqual(
+				[1, 2, 3, 4].map((id) => `${origin}/last-signal/${id}.png`),
+			);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it("applies only Nox's character reference for the simple story template", () => {
+		const origin = "http://localhost:3001";
+		vi.stubGlobal("window", { location: { origin } });
+		try {
+			apply("nox-simple-story");
+		} finally {
+			vi.unstubAllGlobals();
+		}
+
+		expect(referenceUrls(assets())).toEqual([]);
+		expect(assetText(assets(), "asset_style")).toContain(
+			"Simple 2D stickman storytelling animation",
+		);
 	});
 
 	it("replaces any earlier reference images with the template's", () => {

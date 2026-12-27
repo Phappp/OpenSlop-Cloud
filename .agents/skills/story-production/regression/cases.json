@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "id": "empty-prop-shot",
+      "invariant": "prop_insert does not silently add a protagonist",
+      "check": "validator warns when protagonist appears without contact"
+    },
+    {
+      "id": "interaction-contact",
+      "invariant": "prop_interaction requires a prop and a contact entry",
+      "check": "validator fails when either is missing"
+    },
+    {
+      "id": "two-shot-cast",
+      "invariant": "two_shot has at least two visible subjects",
+      "check": "validator fails for a one-subject two_shot"
+    },
+    {
+      "id": "ordered-scenes",
+      "invariant": "scene order is contiguous",
+      "check": "validator fails on a gap or duplicate order"
+    }
+  ]
+}

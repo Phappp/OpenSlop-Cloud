@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "store-is-valid",
+      "description": "All lessons and the routing index satisfy the skill contract.",
+      "command": "python scripts/validate_system.py"
+    },
+    {
+      "id": "verified-lessons-have-evidence",
+      "description": "A verified lesson cannot be stored without evidence and regression checks.",
+      "command": "python scripts/validate_system.py"
+    },
+    {
+      "id": "nox-constraints-preserved",
+      "description": "The recurring character profile retains hair and excludes hat, scarf, bag and red phone.",
+      "command": "python scripts/validate_system.py"
+    },
+    {
+      "id": "snapshot-round-trip",
+      "description": "Snapshots contain checksums for the active skill files.",
+      "command": "python scripts/validate_system.py"
+    }
+  ]
+}

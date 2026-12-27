@@ -10,7 +10,7 @@ import { NoReferenceImages } from "../reference-images";
 
 /** The project's reference images, added from the media picker like an element's. */
 export function ReferenceImages() {
-	const { urls, add, remove } = useReferenceImages();
+	const { urls, names, add, remove } = useReferenceImages();
 	return (
 		<section aria-label="Reference images" className="flex flex-col gap-2">
 			<FieldHeader
@@ -31,6 +31,7 @@ export function ReferenceImages() {
 							key={url}
 							url={url}
 							index={index}
+							name={names[index]}
 							onRemove={() => remove(index)}
 						/>
 					))}

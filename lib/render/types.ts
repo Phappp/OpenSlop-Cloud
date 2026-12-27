@@ -21,12 +21,15 @@ export type ResolvedElement = Trim & {
 	sceneNumber: number;
 	prompt: string;
 	url: string;
+	framing?: { zoom: number; x: number; y: number };
 	mediaDurationSec: number;
 	loops: number;
 	/** Whether a video restarts when it ends, instead of holding its last frame. */
 	loop: boolean;
 	volume: number;
 	motion: MotionEffect;
+	/** One-based spoken word that starts this second still. */
+	cutAtWord?: number;
 	/** Timed from the start of its media, before any trim. */
 	captions?: Caption[];
 };
@@ -43,6 +46,7 @@ export type Sequence = {
 };
 
 export type RenderLayout = {
+	storyPacing?: boolean;
 	series: Sequence[];
 	sequences: Partial<Record<ContentType, Sequence[]>>;
 	fps: number;

@@ -1,0 +1,32 @@
+{
+  "runId": "20261226T044815Z-8b4d918f",
+  "task": "Retry watchtower scene 1 only",
+  "status": "failed",
+  "startedAt": "2026-12-26T04:48:15.529571Z",
+  "finishedAt": "2026-12-26T04:57:42.668183Z",
+  "selectedLessonIds": [
+    "vastai-bandwidth-dominates-cold-start",
+    "vastai-comfyui-400-preflight"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "tmp/vastai-calibration/calibration-1798260665228-990ce31e/benchmark-manifest.json",
+    "vitest run lib/vastai 57/57 passed"
+  ],
+  "outcome": "Built and restarted via local-production, config 200, observed SSH ConnectionAttempts=2. Single instance 68053575. Worker HTTP ConnectTimeoutError 10000ms. No new image. Invoices 0.439 to 0.476 USD. Zero instances and volumes. Scene 2 SHA256 EE3C8D5509C60992F8B01201186134EE45C4EC378E7868B6B9C5F7DFE3E9F949 unchanged.",
+  "quality": {
+    "correctness": 0,
+    "reusability": 3
+  },
+  "newKnowledgeIds": [
+    "vastai-ssh-bootstrap-retry",
+    "vastai-worker-http-timeout"
+  ],
+  "unresolvedIssues": [
+    "HTTP timeout cause unknown, one rental consumed"
+  ]
+}

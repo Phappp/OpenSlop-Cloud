@@ -15,7 +15,10 @@ import {
 import { createJob } from "./jobs";
 import { byokProviderFor } from "./providers/byok";
 import { codexProviderFor } from "./providers/codex";
+import { ezmakerProviderFor } from "./providers/ezmaker-ui";
 import { mossProviderFor } from "./providers/moss";
+import { omnivoiceProviderFor } from "./providers/omnivoice";
+import { claudeLocalFor } from "./providers/claude-local";
 import { hostedProviderFor } from "./providers/openslop";
 import {
 	createHostedRouteHandler,
@@ -73,9 +76,19 @@ export const LOCAL: RouteFamily<ModelRef> = {
 	createHandler: createSessionRouteHandler,
 	model: localModel,
 	providerFor: (userId, type, picked, scope) =>
-		picked.provider === "moss"
-			? mossProviderFor(userId, type, picked.model, scope)
-			: codexProviderFor(userId, type, picked.model, scope),
+		picked.provider === "claude-local"
+			? claudeLocalFor(type)
+			: picked.provider === "moss"
+				? mossProviderFor(userId, type, picked.model, scope)
+				: picked.provider === "ezmaker-ui"
+					? ezmakerProviderFor(type, picked.model)
+					: picked.provider === "omnivoice"
+						? omnivoiceProviderFor(userId, type, picked.model, scope)
+						: picked.provider === "vastai"
+							? import("./providers/vastai").then(({ vastAiProviderFor }) =>
+									vastAiProviderFor(type, picked.model, scope),
+								)
+							: codexProviderFor(userId, type, picked.model, scope),
 	recordSpend: async () => {},
 };
 

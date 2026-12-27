@@ -5,6 +5,7 @@ import { Plus, RotateCcw } from "@/components/ui/icon";
 import { SectionTitle } from "@/components/ui/section-title";
 import { Separator } from "@/components/ui/separator";
 import { ModelChips } from "@/app/components/models/model-chips";
+import { ClaudeAccount } from "./claude-account";
 import { ModelDefaultControl } from "@/app/components/models/model-default-control";
 import { MODEL_GROUPS } from "@/lib/connectors/model-groups";
 import {
@@ -23,6 +24,9 @@ import { useSettings } from "@/lib/settings/use-settings";
 import { useAccount } from "@/lib/user/use-account";
 import {
 	CodexProviderCard,
+	EzMakerProviderCard,
+	OmniVoiceProviderCard,
+	VastAiProviderCard,
 	ProviderCard,
 	HostedProviderCard,
 } from "./provider-card";
@@ -49,7 +53,7 @@ export function ModelsTab({
 		new Set([
 			...(selected && !stored.includes(selected) ? [selected] : []),
 			...stored,
-			...LOCAL_PROVIDERS,
+			...LOCAL_PROVIDERS.filter((provider) => provider !== "vastai"),
 		]),
 	);
 
@@ -75,6 +79,12 @@ export function ModelsTab({
 						{shown.map((provider) =>
 							provider === MANAGED_PROVIDER ? (
 								<HostedProviderCard key={provider} />
+							) : provider === "claude-local" ? (
+								<ClaudeAccount key={provider} />
+							) : provider === "omnivoice" ? (
+								<OmniVoiceProviderCard key={provider} />
+							) : provider === "ezmaker-ui" ? (
+								<EzMakerProviderCard key={provider} />
 							) : isLocalProvider(provider) ? (
 								<CodexProviderCard key={provider} />
 							) : (
@@ -89,6 +99,10 @@ export function ModelsTab({
 						)}
 					</div>
 				)}
+			</SettingsSection>
+
+			<SettingsSection title="Vast.ai Cloud">
+				<VastAiProviderCard />
 			</SettingsSection>
 
 			<Separator />

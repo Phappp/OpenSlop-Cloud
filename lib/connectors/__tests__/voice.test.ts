@@ -5,61 +5,28 @@ import { mockGatewaySequence } from "./_gateway-mock";
 const connector = () =>
 	new HttpVoiceConnector({
 		projectId: "project-1",
-		model: { provider: "cartesia", model: "Sonic 3.6" },
+		model: { provider: "omnivoice", model: "OmniVoice PyTorch" },
 	});
-
-const PREVIEW = { url: "https://assets/preview.wav", durationSec: 3 };
-const voice = (id: string) => ({ id, name: id, description: "" });
-
-const queryOf = (fetch: ReturnType<typeof mockGatewaySequence>, call: number) =>
-	new URL(String(fetch.mock.calls[call]?.[0]), "http://app").searchParams;
 
 describe("HttpVoiceConnector", () => {
-	it("generates the first voice its traits find, heard through its preview", async () => {
-		const fetch = mockGatewaySequence([
-			{ payload: { voices: [voice("v-found"), voice("v-other")] } },
-			{ payload: { preview: PREVIEW } },
-		]);
-
+	it.each([
+		undefined,
+		"auto-vi",
+		"design-vi-calm",
+		"v-picked",
+		"foreign-narrator-clone",
+	])("refuses %s without searching", async (pickedVoiceId) => {
+		const fetch = mockGatewaySequence([]);
 		await expect(
-			connector().generate({
-				prompt: "",
-				gender: "masculine",
-				accent: "british",
-			}),
-		).resolves.toEqual({
-			voiceId: "v-found",
-			audioUrl: PREVIEW.url,
-			durationSec: PREVIEW.durationSec,
-		});
-		expect(queryOf(fetch, 0).has("language")).toBe(false);
-		expect(Object.fromEntries(queryOf(fetch, 0))).toMatchObject({
-			gender: "masculine",
-			accent: "british",
-			limit: "1",
-		});
-		expect(queryOf(fetch, 1).get("voiceId")).toBe("v-found");
+			connector().generate({ prompt: "", language: "vi", pickedVoiceId }),
+		).rejects.toThrow(/clone/);
+		expect(fetch).not.toHaveBeenCalled();
 	});
-
-	it("generates the voice the user picked, without searching", async () => {
-		const fetch = mockGatewaySequence([{ payload: { preview: PREVIEW } }]);
-
-		await expect(
-			connector().generate({
-				prompt: "",
-				gender: "masculine",
-				pickedVoiceId: "v-picked",
-			}),
-		).resolves.toMatchObject({ voiceId: "v-picked", audioUrl: PREVIEW.url });
-		expect(fetch).toHaveBeenCalledOnce();
-		expect(queryOf(fetch, 0).get("voiceId")).toBe("v-picked");
-	});
-
-	it("throws when no voice matches", async () => {
-		mockGatewaySequence([{ payload: { voices: [] } }]);
-
-		await expect(connector().generate({ prompt: "" })).rejects.toThrow(
-			"No matching voice found",
-		);
+	it("retains the exact clone across retries", async () => {
+		const pickedVoiceId = "vietnamese-narrator-clone";
+		for (let i = 0; i < 2; i++)
+			await expect(
+				connector().generate({ prompt: "", language: "vi", pickedVoiceId }),
+			).resolves.toMatchObject({ voiceId: pickedVoiceId });
 	});
 });

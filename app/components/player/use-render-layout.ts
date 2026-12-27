@@ -21,6 +21,7 @@ export function useRenderLayout(editor: Editor): {
 	const queue = useGenerationQueue();
 	const resultVersion = useQueueSelector((q) => q.getResultVersion());
 	const transitionType = useVideoSetting("transitionType");
+	const storyPacing = useVideoSetting("storyPacing");
 	const aspectRatio = useVideoSetting("aspectRatio");
 	const captions = useVideoSetting("captions");
 	const [captionStyle] = useCaptionStyle();
@@ -31,8 +32,9 @@ export function useRenderLayout(editor: Editor): {
 	// the per-keystroke render path: they update when the rendered video would.
 	const layoutKey = useSlateSelector(
 		useCallback(
-			({ children }: Editor) => getLayoutKey(children, transitionType),
-			[transitionType],
+			({ children }: Editor) =>
+				getLayoutKey(children, transitionType, storyPacing),
+			[transitionType, storyPacing],
 		),
 	);
 
@@ -41,6 +43,7 @@ export function useRenderLayout(editor: Editor): {
 		const resolved = resolveElements(scenes, queue.getElementSnapshot);
 		return {
 			layout: buildRenderLayout(resolved, {
+				storyPacing,
 				transitionType,
 				aspectRatio,
 				captions,
@@ -54,6 +57,7 @@ export function useRenderLayout(editor: Editor): {
 	}, [
 		editor,
 		layoutKey,
+		storyPacing,
 		resultVersion,
 		transitionType,
 		aspectRatio,

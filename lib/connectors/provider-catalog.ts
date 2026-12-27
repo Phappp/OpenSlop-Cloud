@@ -33,6 +33,18 @@ export const PROVIDER_CATALOG: Record<typeof MANAGED_PROVIDER, ProviderMeta> &
 		description: "Local image generation through your authenticated Codex CLI.",
 		mark: { src: "/icons/openai.svg", masked: false },
 	},
+	"ezmaker-ui": {
+		name: "EzMaker UI",
+		description:
+			"Image-to-image generation through the visible EzMaker web UI; no private API is used.",
+		mark: { src: "/openslop-mark.svg", masked: true },
+	},
+	"claude-local": {
+		name: "Claude Code Local",
+		description:
+			"Write scripts using the Claude Code account on this computer.",
+		mark: { src: "/icons/claude.svg", masked: false },
+	},
 	anthropic: {
 		name: "Anthropic",
 		description: "Claude models for scripting, editing and Sloppy's reasoning.",
@@ -57,6 +69,18 @@ export const PROVIDER_CATALOG: Record<typeof MANAGED_PROVIDER, ProviderMeta> &
 			"Opt-in local CPU speech from a pinned MOSS-TTS-Nano ONNX install; no automatic downloads.",
 		mark: { src: "/openslop-mark.svg", masked: true },
 	},
+	omnivoice: {
+		name: "OmniVoice PyTorch",
+		description:
+			"Local multilingual speech through the official OmniVoice PyTorch package; model downloads are explicit and local.",
+		mark: { src: "/openslop-mark.svg", masked: true },
+	},
+	vastai: {
+		name: "Vast.ai Cloud",
+		description:
+			"RTX 3060 cloud image generation with pinned ComfyUI + FLUX.2 Klein; lifecycle and budget are guarded.",
+		mark: { src: "/openslop-mark.svg", masked: true },
+	},
 	elevenlabs: {
 		name: "ElevenLabs",
 		description: "Sound effects and music generation from a text prompt.",
@@ -67,7 +91,14 @@ export const PROVIDER_CATALOG: Record<typeof MANAGED_PROVIDER, ProviderMeta> &
 
 export const MANAGED_PROVIDER = "openslop" as const;
 
-export const LOCAL_PROVIDERS = ["codex", "moss"] as const;
+export const LOCAL_PROVIDERS = [
+	"claude-local",
+	"codex",
+	"ezmaker-ui",
+	"moss",
+	"omnivoice",
+	"vastai",
+] as const;
 
 export type LocalProvider = (typeof LOCAL_PROVIDERS)[number];
 

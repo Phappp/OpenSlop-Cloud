@@ -33,11 +33,15 @@ export type ConnectorType = AssetConnectorType | "llm";
 export const PROVIDERS = [
 	"openslop",
 	"codex",
+	"ezmaker-ui",
+	"claude-local",
 	"anthropic",
 	"runware",
 	"cartesia",
 	"elevenlabs",
 	"moss",
+	"omnivoice",
+	"vastai",
 ] as const;
 
 export const ProviderSchema = z.enum(PROVIDERS);
@@ -169,6 +173,15 @@ export const CaptionSchema = z.object({
 const WordsSchema = z.array(CaptionSchema).optional().catch(undefined);
 
 export const AssetResultSchema = z.object({
+	/** Non-destructive camera framing for a reviewed still, in the video only. */
+	framing: z
+		.object({
+			zoom: z.number().min(1).max(3),
+			x: z.number().min(0).max(1),
+			y: z.number().min(0).max(1),
+		})
+		.optional(),
+	visualReview: z.enum(["pending", "approved", "rejected"]).optional(),
 	durationSec: z.number(),
 	imageUrl: z.string().optional(),
 	audioUrl: z.string().optional(),
@@ -242,10 +255,20 @@ export type ImageGenerateParams = ConnectorGenerateParams & {
 	height?: number;
 	characterAssets?: Character[];
 	referenceImages?: string[];
+	/**
+	 * Contact-sheet generation is an explicit storyboard mode. The normal
+	 * canvas image path remains `single` and keeps its one-image contract.
+	 */
+	generationMode?: "single" | "contact-sheet";
+	panelCount?: number;
+	panelRows?: number;
+	panelColumns?: number;
 };
 
 export type TTSGenerateParams = ConnectorGenerateParams & {
 	voiceId?: string;
+	/** Optional local OmniVoice profile ID resolved server-side. */
+	voiceCloneProfileId?: string;
 	name?: string;
 	speed?: TTSSpeed;
 	emotion?: TTSEmotion;

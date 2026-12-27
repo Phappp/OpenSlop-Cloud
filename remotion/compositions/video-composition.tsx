@@ -92,12 +92,26 @@ function VideoElementPlayer({ element }: { element: ResolvedElement }) {
 }
 
 function SequenceContent({ element }: { element: ResolvedElement }) {
+	const shot = element.framing;
 	switch (element.layer) {
 		case "visual":
 			return (
 				<MotionLayer effect={element.motion}>
 					{CONTENT_TYPES[element.type].outputKind === "image" ? (
-						<FrameImage src={element.url} style={coverStyle} />
+						shot ? (
+							<AbsoluteFill style={{ overflow: "hidden" }}>
+								<AbsoluteFill
+									style={{
+										transform: `scale(${shot.zoom})`,
+										transformOrigin: `${shot.x * 100}% ${shot.y * 100}%`,
+									}}
+								>
+									<FrameImage src={element.url} style={coverStyle} />
+								</AbsoluteFill>
+							</AbsoluteFill>
+						) : (
+							<FrameImage src={element.url} style={coverStyle} />
+						)
 					) : (
 						<VideoElementPlayer element={element} />
 					)}
@@ -118,6 +132,7 @@ export const VideoComposition: React.FC<RenderLayout> = ({
 	transitionDurationSec,
 	captions,
 	captionStyle,
+	storyPacing,
 	filmGrain,
 	rgbSplit,
 }) => {
@@ -168,8 +183,15 @@ export const VideoComposition: React.FC<RenderLayout> = ({
 	);
 
 	const captionLines = useMemo(
-		() => layoutCaptions({ series, sequences, captions, captionStyle }),
-		[series, sequences, captions, captionStyle],
+		() =>
+			layoutCaptions({
+				series,
+				sequences,
+				captions,
+				captionStyle,
+				storyPacing,
+			}),
+		[series, sequences, captions, captionStyle, storyPacing],
 	);
 
 	return (

@@ -1,0 +1,33 @@
+{
+  "runId": "20261226T030121Z-989b79c5",
+  "task": "Nox scene references",
+  "status": "partial",
+  "startedAt": "2026-12-26T03:01:21.406721Z",
+  "finishedAt": "2026-12-26T03:16:26.029439Z",
+  "selectedLessonIds": [
+    "nox-identity-lock",
+    "vastai-bandwidth-dominates-cold-start",
+    "vastai-comfyui-400-preflight",
+    "watchtower-reference-bundle-v1"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "tmp/vastai-calibration/nox-68040319"
+  ],
+  "outcome": "3/3 SHA256 matched. $0.056. No remaining worker or volume. 72 tests passed.",
+  "quality": {
+    "correctness": 3,
+    "quality": 3,
+    "stability": 3,
+    "efficiency": 3,
+    "reusability": 3
+  },
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "Scene 2 duplicated Nox. Cleanup response fix not live tested."
+  ]
+}

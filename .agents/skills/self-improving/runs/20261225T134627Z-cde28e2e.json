@@ -1,0 +1,35 @@
+{
+  "runId": "20261225T134627Z-cde28e2e",
+  "task": "Replace project protagonist preview with Reference 1 character sheet",
+  "status": "completed",
+  "startedAt": "2026-12-25T13:46:27.017888Z",
+  "finishedAt": "2026-12-25T13:46:40.283086Z",
+  "selectedLessonIds": [
+    "nox-identity-lock",
+    "watchtower-reference-bundle-v1",
+    "vastai-bandwidth-dominates-cold-start",
+    "vastai-comfyui-400-preflight"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Updated project 7a9a472f-06af-4ea3-afdb-a5c21d1cffe4 generation entry akrFb3c7mfoW60kc so result.imageUrl and the reference-image input both point to Reference 1."
+  ],
+  "evidence": [
+    "REST readback confirmed protagonistUrl equals Reference 1; HTTP HEAD returned 200 image/png for the shared asset; self-improving system validation passed."
+  ],
+  "outcome": "The project Protagonist generation now uses the exact first reference image, with matching generation provenance and no conflicting character preview.",
+  "quality": {
+    "correctness": 5,
+    "efficiency": 5,
+    "reliability": 4,
+    "cost": 5,
+    "ux": 5
+  },
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "The browser connector is unavailable for an interactive click, so refresh is required to observe the changed tile in the already-open UI."
+  ]
+}

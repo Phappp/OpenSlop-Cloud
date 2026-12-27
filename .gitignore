@@ -66,6 +66,8 @@ public/assets/
 .gstack/
 
 .env*.local
+.venv-omnivoice/
 
 .remotion
 .remotion/bundle
+.remotion\bundle

@@ -1,0 +1,43 @@
+{
+  "runId": "20261225T131804Z-1bcfc93d",
+  "task": "Create reference images for topic 4: 365 Days in an Abandoned Watchtower",
+  "status": "completed",
+  "startedAt": "2026-12-25T13:18:04.538903Z",
+  "finishedAt": "2026-12-25T13:26:31.666852Z",
+  "selectedLessonIds": [
+    "nox-identity-lock"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Started OpenSlop production runtime; it is reachable on localhost:3000, while the requested 3001 port was not used by the current launcher environment.",
+    "Generated and visually inspected the Nox character sheet and three watchtower references.",
+    "Copied final references into public/reference-library/watchtower-365-days and added manifest.json.",
+    "Recorded the reference-role lesson as observed, not verified, until a full scene generation confirms consistency.",
+    "Added no-props identity sheet and made it the primary characterReference; retained the prop pose sheet as optionalPoseReference."
+  ],
+  "evidence": [
+    "public/reference-library/watchtower-365-days/manifest.json",
+    "public/reference-library/watchtower-365-days/nox-character-sheet.png",
+    "public/reference-library/watchtower-365-days/watchtower-exterior.png",
+    "public/reference-library/watchtower-365-days/watchtower-interior.png",
+    "public/reference-library/watchtower-365-days/watchtower-overlook.png",
+    "http://localhost:3000/api/dev/impersonate?email=local@openslop.local returned 307 Temporary Redirect",
+    ".agents/skills/self-improving/knowledge/lessons.jsonl",
+    "public/reference-library/watchtower-365-days/nox-character-sheet-clean.png"
+  ],
+  "outcome": "Created four topic-4 references plus a clean no-props Nox identity sheet; the clean sheet is now the primary character reference in the manifest.",
+  "quality": {
+    "correctness": 5,
+    "stability": 4,
+    "quality": 5,
+    "efficiency": 4,
+    "reusability": 5
+  },
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "In-app browser access is unavailable in this chat, so the files were not uploaded into the current project through the UI; they are ready in the repo for upload/use."
+  ]
+}

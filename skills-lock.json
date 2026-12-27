@@ -1,0 +1,19 @@
+{
+	"skills": {
+		"vastai": {
+			"commit": "cb79df860b9decfbba3edaaa594fa2ee20095e09",
+			"computedHash": "273544ee418319f9d0bd4f6bd5dad9f37d71ba63841ef948ad93dbf5dc9619d1",
+			"skillPath": "vastai/SKILL.md",
+			"source": "vast-ai/vast-cli",
+			"sourceType": "github"
+		},
+		"vastai-sdk": {
+			"commit": "cb79df860b9decfbba3edaaa594fa2ee20095e09",
+			"computedHash": "317033151acf820b4ef72ecb34d118bd2d1e37ac7c6346e6f233098f70dc52e4",
+			"skillPath": "vastai_sdk/SKILL.md",
+			"source": "vast-ai/vast-cli",
+			"sourceType": "github"
+		}
+	},
+	"version": 2
+}

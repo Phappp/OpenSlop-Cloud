@@ -1,0 +1,14 @@
+{
+  "system": "self-improving",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "lessonStore": "knowledge/lessons.jsonl",
+  "lessonCount": 5,
+  "profiles": [
+    "knowledge/project-context.md",
+    "knowledge/profiles/watchtower-365-days.md"
+  ],
+  "lastSnapshot": null,
+  "lastRun": "runs/test-run.json",
+  "updatedAt": "2026-12-25T13:08:22.295832Z"
+}

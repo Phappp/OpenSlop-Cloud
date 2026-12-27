@@ -49,6 +49,23 @@ describe("AssetTile", () => {
 		expect(onEdit).toHaveBeenCalledOnce();
 	});
 
+	it("reveals tile actions when the pointer enters the tile", () => {
+		renderTile(AVATAR);
+		const tile = document.body.querySelector<HTMLElement>(
+			'[data-slot="thumbnail"]',
+		);
+		expect(tile).not.toBeNull();
+
+		act(() => {
+			tile?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+		});
+
+		expect(
+			document.body.querySelector(MENU)?.closest('[data-slot="toolbar"]')
+				?.className,
+		).toContain("opacity-100");
+	});
+
 	it("opens the full-size picture from its menu without editing the asset", async () => {
 		renderTile(AVATAR);
 		await viewLarger();

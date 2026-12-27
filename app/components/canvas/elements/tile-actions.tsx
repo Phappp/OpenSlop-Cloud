@@ -40,7 +40,8 @@ export function TilePrimaryAction({
 	label,
 	icon: Icon,
 	onSelect,
-}: TilePrimary) {
+	visible = false,
+}: TilePrimary & { visible?: boolean }) {
 	return (
 		<SimpleTooltip label={label}>
 			<button
@@ -48,7 +49,10 @@ export function TilePrimaryAction({
 				onClick={onSelect}
 				onMouseDown={keepFocus}
 				aria-label={label}
-				className="focus-ring absolute inset-0 flex items-center justify-center bg-on-media/55 text-on-media-foreground opacity-0 transition group-hover/tile:opacity-100 focus-visible:opacity-100 focus-visible:ring-inset"
+				className={cn(
+					"focus-ring absolute inset-0 flex items-center justify-center bg-on-media/55 text-on-media-foreground opacity-0 transition group-hover/tile:opacity-100 focus-visible:opacity-100 focus-visible:ring-inset",
+					visible && "opacity-100",
+				)}
 			>
 				<Icon size={ICON_SIZES.header} />
 			</button>
@@ -60,9 +64,11 @@ export function TilePrimaryAction({
 export function TileMenu({
 	label,
 	children,
+	visible = false,
 }: {
 	label: string;
 	children: ReactNode;
+	visible?: boolean;
 }) {
 	return (
 		<Toolbar
@@ -70,6 +76,7 @@ export function TileMenu({
 			className={cn(
 				"absolute top-1 right-1 z-10 transition-opacity",
 				REVEAL_ON_HOVER,
+				visible && "opacity-100",
 			)}
 		>
 			<DropdownMenu modal={false}>

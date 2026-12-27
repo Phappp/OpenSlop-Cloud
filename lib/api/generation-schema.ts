@@ -92,6 +92,10 @@ export const IMAGE_FIELDS = {
 	...optionalImageDimensions,
 	...optionalCharacterAssets,
 	...optionalReferenceImages,
+	generationMode: z.enum(["single", "contact-sheet"]).optional(),
+	panelCount: z.int().min(1).max(12).optional(),
+	panelRows: z.int().min(1).max(4).optional(),
+	panelColumns: z.int().min(1).max(4).optional(),
 } as const;
 
 export const VIDEO_FIELDS = {

@@ -8,6 +8,9 @@ export default defineConfig({
 		},
 	},
 	test: {
+		// Dynamic Next route imports need more than Vitest's 5s default on Windows
+		// cold starts; this does not change production request timeouts.
+		testTimeout: 30_000,
 		setupFiles: ["./vitest.setup.ts"],
 		mockReset: true,
 		restoreMocks: true,

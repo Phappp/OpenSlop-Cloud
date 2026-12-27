@@ -162,18 +162,27 @@ function EnumField({
 				</DropdownMenuTrigger>
 				<DropdownMenuContent
 					align="start"
-					className="max-h-64 min-w-(--radix-dropdown-menu-trigger-width)"
+					className="min-w-(--radix-dropdown-menu-trigger-width) overflow-hidden"
 				>
-					{[undefined, ...options].map((option) => (
-						<SelectMenuItem
-							key={option ?? ""}
-							selected={option === value}
-							onSelect={() => onChange(option)}
-							className="text-muted-foreground"
-						>
-							{option ?? "—"}
-						</SelectMenuItem>
-					))}
+					<div
+						className="max-h-64 overflow-y-auto overscroll-contain"
+						onWheel={(event) => {
+							event.preventDefault();
+							event.stopPropagation();
+							event.currentTarget.scrollTop += event.deltaY;
+						}}
+					>
+						{[undefined, ...options].map((option) => (
+							<SelectMenuItem
+								key={option ?? ""}
+								selected={option === value}
+								onSelect={() => onChange(option)}
+								className="text-muted-foreground"
+							>
+								{option ?? "—"}
+							</SelectMenuItem>
+						))}
+					</div>
 				</DropdownMenuContent>
 			</DropdownMenu>
 		</div>
@@ -184,9 +193,11 @@ function EnumField({
 export function AttributeFields({
 	element,
 	defs,
+	onAttributeChange,
 }: {
 	element: CanvasElement;
 	defs: AttributeDef[];
+	onAttributeChange?: (key: string, value: string | undefined) => void;
 }) {
 	const editor = useSlateStatic();
 	const attrs = flatAttributes(element);
@@ -194,8 +205,10 @@ export function AttributeFields({
 	return (
 		<div className="grid grid-cols-2 content-start gap-2">
 			{defs.map(({ key, label, edit }) => {
-				const set = (next: string | undefined) =>
+				const set = (next: string | undefined) => {
 					mergeAttrs(editor, element.id, { [key]: next });
+					onAttributeChange?.(key, next);
+				};
 				return edit?.kind === "enum" ? (
 					<EnumField
 						key={key}

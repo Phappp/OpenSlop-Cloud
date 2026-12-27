@@ -1,0 +1,35 @@
+{
+  "runId": "20261225T152824Z-3c39300d",
+  "task": "Start a Vietnamese video using FLUX.2 images",
+  "status": "blocked",
+  "startedAt": "2026-12-25T15:28:24.854397Z",
+  "finishedAt": "2026-12-25T15:28:34.974468Z",
+  "selectedLessonIds": [
+    "omnivoice-windows-stdin-must-use-utf8-v1",
+    "local-voice-preview-requires-project-scope-v1",
+    "vastai-bandwidth-dominates-cold-start",
+    "voice-language-consistency-observation"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "No source changes and no GPU rental attempted."
+  ],
+  "evidence": [
+    "Current model catalog pins FLUX.2 Klein 4B Distilled as the Vast.ai image model; the browser inventory returned no browsers and reported local browser access unavailable."
+  ],
+  "outcome": "FLUX.2 was selected as the image model, but live video creation was not started because the local browser connector is unavailable and the UI lifecycle cannot be safely monitored.",
+  "quality": {
+    "correctness": 5,
+    "completeness": 1,
+    "evidence": 4,
+    "efficiency": 4,
+    "safety": 5
+  },
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "Need a working browser connector or a safe main-pipeline API invocation before starting the paid/live generation flow."
+  ]
+}

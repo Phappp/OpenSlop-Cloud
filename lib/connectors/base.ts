@@ -1,4 +1,5 @@
 import { AttributeSchema } from "./attributes/schema";
+import { AssetBundle } from "@/lib/api/asset-bundle";
 import {
 	runAfterGenerate,
 	runBeforeGenerate,
@@ -50,6 +51,11 @@ export abstract class BaseConnector<
 
 	async generate(params: TParams, ctx: PluginContext = {}): Promise<TResult> {
 		try {
+			// Plugins build character/reference payloads from dependency results.
+			// Load the browser's runtime object-store URL before those plugins run,
+			// otherwise a local bundle can be serialized as a relative `/assets/...`
+			// path and fail request validation in the next job.
+			await AssetBundle.ensureRuntimeBaseUrl();
 			const prepared = await this.prepareParams(params, ctx);
 			const result = await this._generate(prepared, ctx.signal);
 			return await runAfterGenerate(this.plugins, result, ctx);

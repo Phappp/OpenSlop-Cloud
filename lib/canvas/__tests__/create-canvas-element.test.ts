@@ -91,7 +91,7 @@ describe("createCanvasElement", () => {
 	// A name is only meaningful on its own provider.
 	it("falls back to the recommendation when the caller pairs a model with the wrong provider", () => {
 		const node = createCanvasElement("image", {
-			attrs: { provider: "openslop", model: "Seedream 5 Lite" },
+			attrs: { provider: "openslop", model: "Codex ImageGen" },
 		});
 		expect(flatAttributes(node)).toMatchObject(DEFAULT_MODELS.image);
 	});

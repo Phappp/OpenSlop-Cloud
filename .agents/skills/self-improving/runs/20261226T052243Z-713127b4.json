@@ -1,0 +1,31 @@
+{
+  "runId": "20261226T052243Z-713127b4",
+  "task": "Watchtower grounded sack scene 1",
+  "status": "blocked",
+  "startedAt": "2026-12-26T05:22:43.448813Z",
+  "finishedAt": "2026-12-26T05:24:08.384683Z",
+  "selectedLessonIds": [
+    "scene-prompt-visible-subjects",
+    "vastai-comfy-connect-bound",
+    "vastai-comfyui-400-preflight",
+    "vastai-ssh-bootstrap-retry",
+    "vastai-worker-http-timeout",
+    "nox-identity-lock",
+    "vastai-bandwidth-dominates-cold-start",
+    "watchtower-reference-bundle-v1"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "job 56c99951-9687-4530-954b-098da4e4872e"
+  ],
+  "outcome": "Saved scene 1 prompt. Unchanged script from scene 2 onward and original scene 2 image hash. No rental. Minimum eligible estimate USD 0.082 vs remaining USD 0.078.",
+  "quality": {},
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "Preview gated before rental"
+  ]
+}

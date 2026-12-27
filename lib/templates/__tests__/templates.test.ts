@@ -40,4 +40,14 @@ describe("templates", () => {
 			'Unknown template id "removed"',
 		);
 	});
+
+	it("registers Nox Simple Story with only the character reference", () => {
+		const template = getTemplate("nox-simple-story");
+
+		expect(template.referenceImages).toEqual([]);
+		expect(template.showcase.title).toBe("Nox · Simple Stickman Story");
+		expect(template.characters.Protagonist.avatar).toBe(
+			"/reference-library/watchtower-365-days/nox-single.png",
+		);
+	});
 });

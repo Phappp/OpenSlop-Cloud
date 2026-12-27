@@ -73,8 +73,12 @@ export const withSession = (label: string, run: RouteBody) =>
 
 // Post-paid: jobs already running may take the balance a little below zero.
 export const withHostedBalance = (label: string, run: RouteBody) =>
-	withSession(label, async (user) =>
-		balanceLevel(await readBalanceUsd(await createClient())) === "empty"
+	withSession(label, async (user) => {
+		// Local mode uses mock/in-process providers. The hosted account balance is
+		// not a local billing gate; production routes remain balance-protected.
+		if (isLocalMode()) return run(user);
+
+		return balanceLevel(await readBalanceUsd(await createClient())) === "empty"
 			? outOfBalance()
-			: run(user),
-	);
+			: run(user);
+	});

@@ -18,6 +18,10 @@ export type CodexImageRunOptions = {
 	cwd: string;
 	prompt: string;
 	aspectRatio?: string;
+	generationMode?: "single" | "contact-sheet";
+	panelCount?: number;
+	panelRows?: number;
+	panelColumns?: number;
 	sourceRoot: string;
 	destination: string;
 	timeoutMs?: number;
@@ -126,6 +130,10 @@ async function runOnce(
 	const prompt = buildImageGenerationPrompt({
 		prompt: options.prompt,
 		aspectRatio: options.aspectRatio,
+		generationMode: options.generationMode,
+		panelCount: options.panelCount,
+		panelRows: options.panelRows,
+		panelColumns: options.panelColumns,
 	});
 	const child = spawn(
 		cli.nodePath,

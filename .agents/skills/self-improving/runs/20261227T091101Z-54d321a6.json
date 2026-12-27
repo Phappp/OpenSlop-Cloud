@@ -1,0 +1,22 @@
+{
+  "runId": "20261227T091101Z-54d321a6",
+  "task": "watchtower-cuts",
+  "status": "completed",
+  "startedAt": "2026-12-27T09:11:01.708776Z",
+  "finishedAt": "2026-12-27T09:17:10.424573Z",
+  "selectedLessonIds": [],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "tmp/watchtower-336/manifest.json"
+  ],
+  "outcome": "336 prompts, 240 unchanged speeches, 96 cuts on word timestamps, 48 tests passed",
+  "quality": {},
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "40 stored timings, 200 simulated. No pixels generated."
+  ]
+}

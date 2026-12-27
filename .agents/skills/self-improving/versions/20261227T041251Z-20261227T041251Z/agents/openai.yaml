@@ -1,0 +1,7 @@
+interface:
+  display_name: "Self-Improving Skill System"
+  short_description: "Evidence-backed continuous improvement for OpenSlop"
+  default_prompt: "Use $self-improving to apply prior verified lessons and record new evidence for this OpenSlop task."
+
+policy:
+  allow_implicit_invocation: true

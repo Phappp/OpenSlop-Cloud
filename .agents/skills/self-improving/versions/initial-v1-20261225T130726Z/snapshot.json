@@ -1,0 +1,28 @@
+{
+  "createdAt": "2026-12-25T13:07:26.273636Z",
+  "reason": "initial v1 acceptance snapshot",
+  "sourceVersion": "1.0.0",
+  "files": {
+    "CHANGELOG.md": "5a337b970cf847c82c5aa21089262e49b7c78c27b4ea779af0f9045b7a284c37",
+    "SKILL.md": "cd543b574a1ca6b2cc9299c83e5a2cc72dbb7a3b800096ac8565577d7fb39265",
+    "VERSION": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03",
+    "agents/openai.yaml": "507dbc1b8d62fdc89e7dc34c570e043e3c8ae5c02488ec87d665ffef5ac5d2e1",
+    "knowledge/index.json": "6167a3320cf83f81d958c8c65028a2d5d0539e4b849a9c64f8a2237f32179e8d",
+    "knowledge/lessons.jsonl": "f100d1aa46249826d4df6db93d31bc8a0e79c5e5412868a1c036461126496e97",
+    "knowledge/project-context.md": "35b1d06eebb640a4de7d6cc6cde69cfc5c152a9e4628fc726428b2c804b2e18c",
+    "references/knowledge-schema.md": "eef599ddf180fe28c8d5ef07b38a3fcc3f76f206f3555516ad4b6e23479ab26e",
+    "references/quality-rubric.md": "91d9a8cd47c0c4ac31d9504a4fda66ea1bf4a555ae14b484877222f29c447d41",
+    "references/workflow.md": "ace87628e89c25a34ccc19de969f1e8b7d302135ebc82ba03afa6afec2403b9b",
+    "regression/cases.json": "e68c34d3976ded3e80b96f4721cf2ff1eae972f6314d899c6d7a5eab69fa9477",
+    "schemas/lesson.schema.json": "8d6bdc24158132f1da75d4dd40c5c55f1326b999ded9b02cb6871621e6aef56f",
+    "schemas/run.schema.json": "22fb266c251ff14568db30b4796201274c54c539ff7e9eafd5d1c2bcf4fedff7",
+    "scripts/create_snapshot.py": "839bef3e29ee7ba42867c54bedb4664bf2a7c1580220546c1a26cca435aa3d4d",
+    "scripts/finish_run.py": "7aebee5f084934b48cbf663b09e3223d2077bc23d57cafacece3701838f60a3c",
+    "scripts/record_lesson.py": "44fb269a585ef6483a52c8df31a990b2dbcffcb5ddbee403f648a7a6e8caa09e",
+    "scripts/rollback.py": "214e8c33d212371040f38578496cb284302784aa7f34eda91bedd93f9e964269",
+    "scripts/select_lessons.py": "d5a2cfe2ccb4149fd7e5d50cda3dceacefcee239efe19004a11a8ea16f28ab7d",
+    "scripts/start_run.py": "d4ec787be78dd064cd2da17e5fe8170711f63e8073fceb14a334189dab51d0c2",
+    "scripts/validate_system.py": "a61c5b7d455b75ff4dd30b855d17eb3a3c77b66018fcfa89650043e7277c1b0d",
+    "knowledge/profiles/watchtower-365-days.md": "61f07425a2b5aee741dfea9efebcaed5877da4876cfdad73cef5395f1341e8a8"
+  }
+}

@@ -1,3 +1,4 @@
+import { cues, spokenText, voiceInput } from "@/lib/voice-cues";
 import { it, expect } from "vitest";
 import {
 	createPortableProject,
@@ -27,4 +28,41 @@ it("rejects extra or missing fields", () => {
 		{ imagePrompt: "a", voiceLine: "b", id: 1 },
 	])
 		expect(() => parsePortableProject([item])).toThrow();
+});
+
+it("preserves all cues across JSON and OSML but omits them from captions", () => {
+	for (const key of Object.keys(cues)) {
+		const voiceLine = "Bạn nghe thấy [" + key + "] tiếng ai?";
+		const data = [{ imagePrompt: "[sigh]", voiceLine }];
+		expect(
+			createPortableProject(
+				deserializeWithScenes(
+					storyScript(
+						parsePortableProject(JSON.parse(JSON.stringify(data))),
+						[],
+					),
+				),
+			),
+		).toEqual(data);
+		expect(spokenText(voiceLine)).toBe("Bạn nghe thấy tiếng ai?");
+	}
+	expect(spokenText("[sigh]")).toBe("");
+	expect(spokenText("[radio]")).toBe("[radio]");
+});
+
+it("round trips scoped cues without reading bracket syntax", () => {
+	const voiceLine =
+		"Bạn [sigh][chờ rất lâu], rồi [surprise-oh][nghe tiếng bước chân].";
+	const data = [{ imagePrompt: "A", voiceLine }];
+	expect(
+		createPortableProject(
+			deserializeWithScenes(storyScript(parsePortableProject(data), [])),
+		),
+	).toEqual(data);
+	expect(voiceInput(voiceLine)).toBe(
+		"Bạn [sigh] chờ rất lâu, rồi [surprise-oh] nghe tiếng bước chân.",
+	);
+	expect(spokenText(voiceLine)).toBe(
+		"Bạn chờ rất lâu, rồi nghe tiếng bước chân.",
+	);
 });

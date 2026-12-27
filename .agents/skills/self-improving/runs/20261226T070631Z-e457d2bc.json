@@ -1,0 +1,49 @@
+{
+  "runId": "20261226T070631Z-e457d2bc",
+  "task": "Write and dry-run a new Vietnamese Nox script",
+  "status": "completed",
+  "startedAt": "2026-12-26T07:06:31.165061Z",
+  "finishedAt": "2026-12-26T07:22:50.771135Z",
+  "selectedLessonIds": [
+    "named-prop-reference-visible",
+    "nox-shot-continuity",
+    "flux-reference-dry-run",
+    "nox-identity-lock",
+    "nox-script-angle",
+    "scene-prompt-visible-subjects",
+    "vastai-comfyui-400-preflight",
+    "watchtower-reference-bundle-v1"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Created project 50e0eade-031b-455e-a267-af157ec049eb (Nox và tín hiệu cuối ngày) with an 8-scene Vietnamese script.",
+    "Added scene-level Nox view, named prop/location tagging and referenceImagesOverride coverage to the dry-run fixture.",
+    "Corrected missing scene light guidance, explicit storm-to-sunset transition, and a four-reference interior shot."
+  ],
+  "evidence": [
+    "tmp/nox-vietnamese-trial.osml",
+    "tmp/nox-vietnamese-dry.test.ts",
+    "tmp/nox-vietnamese-dry.json",
+    "node_modules/.bin/vitest.cmd run tmp/nox-vietnamese-dry.test.ts (1 file, 1 test passed)",
+    "python .agents/skills/self-improving/scripts/validate_system.py (18 lessons, PASS)",
+    "npm run typecheck (PASS)",
+    "node_modules/.bin/vitest.cmd run tmp/nox-vietnamese-dry.test.ts (1 file, 1 test passed after typed test-harness fix)"
+  ],
+  "outcome": "Created a separate Vietnamese Nox 8-scene story project and completed an offline prompt/reference dry run without renting a GPU.",
+  "quality": {
+    "correctness": 5,
+    "stability": 4,
+    "quality": 3,
+    "efficiency": 5,
+    "reusability": 5
+  },
+  "newKnowledgeIds": [
+    "nox-dry-run-reference-budget-v1"
+  ],
+  "unresolvedIssues": [
+    "No live FLUX image was generated, so visual fidelity, model output quality and real provider latency remain unverified by design."
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "runId": "20261227T060640Z-b1d102de",
+  "task": "Audit obsolete project references before full image generation",
+  "status": "started",
+  "startedAt": "2026-12-27T06:06:40.908567Z",
+  "finishedAt": null,
+  "selectedLessonIds": [
+    "nox-dry-run-reference-budget-v1",
+    "story-production-manifest-v1",
+    "vastai-ssh-bootstrap-retry",
+    "flux-empty-insert-geometry",
+    "flux-split-panel-shot-review",
+    "local-contact-sheet-import-v1",
+    "local-voice-preview-requires-project-scope-v1",
+    "nox-identity-lock"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [],
+  "outcome": null,
+  "quality": null,
+  "newKnowledgeIds": [],
+  "unresolvedIssues": []
+}

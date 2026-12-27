@@ -27,7 +27,9 @@ function changedInputs(node: GenerationNode, queue: GenerationQueue): string[] {
 	return uniq([
 		...(current.prompt !== previous.prompt ? ["the prompt"] : []),
 		...changedKeys(current.attributes, previous.attributes).map(lowerCase),
-		...changedKeys(current.reads, previous.reads),
+		...changedKeys(current.reads, previous.reads).map((key) =>
+			key.replace(/^asset (?:id|role): (.+)$/, "$1's image"),
+		),
 		...changedKeys(current.dependencies, previous.dependencies),
 		...Object.entries(node.dependsOn)
 			.filter(([, dep]) => needsGeneration(dep, queue))

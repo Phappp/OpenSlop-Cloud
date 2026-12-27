@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 const LOCAL_EMAIL = "local@openslop.local";
 const LOCAL_BUCKET = "blob";
 const DEFAULT_STACK_ID =
-	"0727eab550f5c8044459f1f4d7d9f02452628f99ad3a0762a939381dfe387b85";
+	"ce6c4297c72c3541e6ba0061966324555ce548b1471c51afc304498d8c908d0b";
 const STACK_ID = process.env.OPENSLOP_SUPABASE_STACK_ID ?? DEFAULT_STACK_ID;
 const SUPABASE_BINARY = path.resolve(
 	"node_modules",
@@ -152,14 +152,15 @@ try {
 }
 
 console.log(`OpenSlop production Supabase ready at ${supabaseEnv.API_URL}`);
+const runtimePort = process.env.PORT ?? "3000";
 console.log(
-	`OpenSlop production runtime starting on http://localhost:${process.env.PORT ?? "3001"}`,
+	`OpenSlop production runtime starting on http://localhost:${runtimePort}`,
 );
 
 const nextCommand = "npx";
 const nextMode =
 	process.env.OPENSLOP_NEXT_MODE === "development" ? "dev" : "start";
-const next = spawn(nextCommand, ["next", nextMode, "-H", "localhost"], {
+const next = spawn(nextCommand, ["next", nextMode, "-H", "localhost", "-p", runtimePort], {
 	stdio: "inherit",
 	shell: process.platform === "win32",
 	env: {

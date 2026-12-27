@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openslop.local/self-improving/run.schema.json",
+  "type": "object",
+  "required": ["runId", "task", "status", "startedAt", "selectedLessonIds", "baseline", "changes", "evidence", "unresolvedIssues"],
+  "properties": {
+    "runId": {"type": "string"},
+    "task": {"type": "string", "minLength": 1},
+    "status": {"enum": ["started", "completed", "partial", "blocked", "failed"]},
+    "startedAt": {"type": "string", "format": "date-time"},
+    "finishedAt": {"type": ["string", "null"]},
+    "selectedLessonIds": {"type": "array", "items": {"type": "string"}},
+    "baseline": {"type": "object"},
+    "changes": {"type": "array"},
+    "evidence": {"type": "array"},
+    "outcome": {"type": ["string", "null"]},
+    "quality": {"type": ["object", "null"]},
+    "newKnowledgeIds": {"type": "array", "items": {"type": "string"}},
+    "unresolvedIssues": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": true
+}

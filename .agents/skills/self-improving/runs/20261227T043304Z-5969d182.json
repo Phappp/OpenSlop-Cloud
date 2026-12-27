@@ -1,0 +1,41 @@
+{
+  "runId": "20261227T043304Z-5969d182",
+  "task": "Design multi-shot contact-sheet image workflow for reusable story production",
+  "status": "completed",
+  "startedAt": "2026-12-27T04:33:04.427613Z",
+  "finishedAt": "2026-12-27T04:56:58.908309Z",
+  "selectedLessonIds": [
+    "nox-identity-lock",
+    "story-production-manifest-v1",
+    "watchtower-reference-bundle-v1",
+    "flux-empty-insert-geometry",
+    "nox-dry-run-reference-budget-v1",
+    "scene-prompt-visible-subjects",
+    "flux-reference-dry-run",
+    "flux-split-panel-shot-review"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Contact-sheet compositor, importer, checksum verifier, and story-production contact-sheet/multi-shot rules"
+  ],
+  "evidence": [
+    "tmp/watch-qc/contact-sheets-v5/import-report.json: 13 files uploaded, modelCalls=0",
+    "tmp/watch-qc/contact-sheets-v5/crop-manifest.json: 3x4 grid, 12 panels, source and output hashes recorded",
+    "http://localhost:3000/projects/dc0759bd-2e5e-4dcf-92cc-86aa28206136: Media Library visibly lists atlas and panels as Uploaded, not generated; scenes show Codex ImageGen"
+  ],
+  "outcome": "Created and imported a model-free 3x4 contact-sheet reference pack into the current OpenSlop project; verified UI visibility, storage HTTP 200, checksums, Codex image model routing, and no GPU/model calls.",
+  "quality": {
+    "correctness": 5,
+    "coverage": 4,
+    "reliability": 5,
+    "efficiency": 5,
+    "safety": 5
+  },
+  "newKnowledgeIds": [
+    "local-contact-sheet-import-v1"
+  ],
+  "unresolvedIssues": []
+}

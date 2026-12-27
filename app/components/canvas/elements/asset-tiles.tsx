@@ -1,9 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useSlateStatic } from "slate-react";
 import { Image, Mic, Palette, Pencil, X } from "@/components/ui/icon";
-import { ASSET_KIND_SPECS } from "@/lib/canvas/assets";
+import { ASSET_KIND_SPECS, voiceFrom } from "@/lib/canvas/assets";
+import { resolveModel } from "@/lib/connectors/models";
+import { useCreateConnector } from "@/lib/connectors/use-create-connector";
+import { useAsset } from "@/lib/canvas/use-assets";
 import type { MediaItem } from "@/lib/project/media";
 import { useImageAsset } from "../hooks/use-image-asset";
 import { ASSET_KIND_ICONS } from "./asset-kinds";
@@ -15,6 +18,7 @@ import { TileMenuItem, useTilePlayer, type TilePrimary } from "./tile-actions";
 import { useAssetEditors } from "./asset-edit-context";
 import { deleteArtStyle } from "./delete-asset";
 import { LoadRequestItem, useLoadRequest } from "../media/load-request";
+import { PreviewPlayButton } from "./named-asset/voice-picker";
 
 type TileProps = { children?: ReactNode };
 
@@ -41,6 +45,31 @@ export function ArtStyleAssetTile(tile: TileProps) {
 
 type NamedTileProps = TileProps & { name: string; onDelete: () => void };
 
+/** A local voice has no hosted thumbnail, so keep its preview one click away on the tile. */
+function VoicePreviewControl({ name }: { name: string }) {
+	const voiceElement = useAsset("asset_voice", name);
+	const createConnector = useCreateConnector();
+	const voice = useMemo(
+		() => (voiceElement ? voiceFrom(voiceElement) : undefined),
+		[voiceElement],
+	);
+	const connector = useMemo(
+		() =>
+			voice ? createConnector("tts", resolveModel("tts", voice)) : undefined,
+		[createConnector, voice],
+	);
+	const voiceId = voice?.pickedVoiceId;
+	if (!connector || !voiceId) return null;
+
+	return (
+		<span className="absolute bottom-1 left-1 z-20 rounded-md bg-media-toggle-bg">
+			<PreviewPlayButton
+				load={async () => (await connector.voicePreview(voiceId)).url}
+			/>
+		</span>
+	);
+}
+
 /** A named asset by its image, or a character by their voice when they have no avatar. */
 export function NamedAssetTile({ name, ...tile }: NamedTileProps) {
 	const { editAsset } = useAssetEditors();
@@ -63,11 +92,18 @@ export function NamedAssetTile({ name, ...tile }: NamedTileProps) {
 			fallback="icon"
 			primary={editing(name, () => editAsset("asset_voice", name))}
 			{...tile}
-		/>
+		>
+			<VoicePreviewControl name={name} />
+		</AssetTile>
 	);
 }
 
-type ReferenceTileProps = { url: string; index: number; onRemove: () => void };
+type ReferenceTileProps = {
+	url: string;
+	index: number;
+	name?: string;
+	onRemove: () => void;
+};
 
 const referenceName = (index: number) => `Reference ${index + 1}`;
 
@@ -75,12 +111,13 @@ const referenceName = (index: number) => `Reference ${index + 1}`;
 export function ReferenceTile({
 	url,
 	index,
+	name,
 	primary,
 	onRemove,
 }: ReferenceTileProps & { primary?: TilePrimary }) {
 	return (
 		<AssetTile
-			name={referenceName(index)}
+			name={name ?? referenceName(index)}
 			previewUrl={url}
 			context="Reference image"
 			Icon={Image}
@@ -100,7 +137,7 @@ export function ReferenceAssetTile(tile: ReferenceTileProps) {
 	return (
 		<ReferenceTile
 			{...tile}
-			primary={editing(referenceName(tile.index), () =>
+			primary={editing(tile.name ?? referenceName(tile.index), () =>
 				editAsset("asset_references"),
 			)}
 		/>

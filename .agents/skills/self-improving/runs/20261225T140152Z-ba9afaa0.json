@@ -1,0 +1,35 @@
+{
+  "runId": "20261225T140152Z-ba9afaa0",
+  "task": "Fix hidden asset tile action controls",
+  "status": "completed",
+  "startedAt": "2026-12-25T14:01:52.838114Z",
+  "finishedAt": "2026-12-25T14:02:12.603524Z",
+  "selectedLessonIds": [
+    "tile-action-hover-pointer-fallback-v1",
+    "audio-transition-artifact"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Added pointer-enter state to AssetTile and passed visibility to TilePrimaryAction and TileMenu; added a mouseover regression test; rebuilt and restarted local production."
+  ],
+  "evidence": [
+    "Focused Vitest: 7 tests passed; targeted ESLint passed; TypeScript passed; production build passed with existing non-blocking Turbopack filesystem warnings; routes localhost:3000/ and project route returned 200; git diff --check passed; self-improving validator passed with 7 lessons."
+  ],
+  "outcome": "Asset tile action controls now reveal from real pointer hover state in addition to CSS hover, so edit and more-action buttons remain visible in environments where group-hover is unreliable.",
+  "quality": {
+    "correctness": 5,
+    "efficiency": 4,
+    "reliability": 5,
+    "cost": 5,
+    "ux": 5
+  },
+  "newKnowledgeIds": [
+    "tile-action-hover-pointer-fallback-v1"
+  ],
+  "unresolvedIssues": [
+    "Browser connector was unavailable for a manual hover click in this chat; the pointer-state regression test and live production restart verify the implementation."
+  ]
+}

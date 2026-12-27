@@ -1,0 +1,22 @@
+{
+  "runId": "20261226T142930Z-7e27259b",
+  "task": "Lam and bridge references",
+  "status": "completed",
+  "startedAt": "2026-12-26T14:29:30.453431Z",
+  "finishedAt": "2026-12-26T14:31:41.760096Z",
+  "selectedLessonIds": [],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "tmp/30-days-audit.json"
+  ],
+  "outcome": "4 pinned references verified, 150 offline workflows",
+  "quality": {},
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "No GPU inference"
+  ]
+}

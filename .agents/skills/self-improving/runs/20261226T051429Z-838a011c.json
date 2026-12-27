@@ -1,0 +1,37 @@
+{
+  "runId": "20261226T051429Z-838a011c",
+  "task": "Detailed scene prompts offline",
+  "status": "completed",
+  "startedAt": "2026-12-26T05:14:29.914677Z",
+  "finishedAt": "2026-12-26T05:18:56.615162Z",
+  "selectedLessonIds": [
+    "nox-identity-lock",
+    "watchtower-reference-bundle-v1",
+    "vastai-comfyui-400-preflight",
+    "vastai-bandwidth-dominates-cold-start",
+    "vastai-comfy-connect-bound",
+    "vastai-ssh-bootstrap-retry",
+    "vastai-worker-http-timeout"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "tmp/scene-review-tests.log",
+    "tmp/scene-review-build.log"
+  ],
+  "outcome": "Updated shared OSML guidance, Nox still examples and advisory review after script writes and edits, narrowed Vast.ai sack handling. 243 tests, typecheck, scoped ESLint, build and git diff check passed. Local runtime config and project returned HTTP 200. No GPU rental.",
+  "quality": {
+    "correctness": 4,
+    "stability": 4,
+    "reusability": 5
+  },
+  "newKnowledgeIds": [
+    "scene-prompt-visible-subjects"
+  ],
+  "unresolvedIssues": [
+    "Offline only. No visual generation or live LLM evaluation."
+  ]
+}

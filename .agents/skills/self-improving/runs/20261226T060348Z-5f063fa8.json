@@ -1,0 +1,38 @@
+{
+  "runId": "20261226T060348Z-5f063fa8",
+  "task": "Nox six angles and scene continuity offline",
+  "status": "completed",
+  "startedAt": "2026-12-26T06:03:48.001112Z",
+  "finishedAt": "2026-12-26T06:11:31.118753Z",
+  "selectedLessonIds": [
+    "scene-prompt-visible-subjects",
+    "nox-identity-lock",
+    "watchtower-reference-bundle-v1",
+    "vastai-comfy-connect-bound",
+    "vastai-comfyui-400-preflight",
+    "vastai-ssh-bootstrap-retry",
+    "vastai-worker-http-timeout"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "tmp/nox-views-tests.log",
+    "tmp/nox-views-build.log",
+    "public/reference-library/nox"
+  ],
+  "outcome": "Six Codex ImageGen views created and inspected. 475 tests passed, scoped lint and Next production build with TypeScript passed. All six PNGs returned HTTP 200 on localhost:3000 and matched local SHA256. No GPU rental.",
+  "quality": {
+    "correctness": 4,
+    "stability": 4,
+    "reusability": 5
+  },
+  "newKnowledgeIds": [
+    "nox-shot-continuity"
+  ],
+  "unresolvedIssues": [
+    "Offline only. Character selection uses built-in avatar and prompt cues. Continuity feedback uses named location tags. Side view limbs overlap."
+  ]
+}

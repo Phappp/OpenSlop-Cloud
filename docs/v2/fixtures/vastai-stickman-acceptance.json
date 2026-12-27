@@ -1,0 +1,361 @@
+{
+	"fixture": "vastai-stickman-acceptance-offline",
+	"status": "prepared-not-generated",
+	"projectId": "11111111-1111-4111-8111-111111111111",
+	"title": "The Last Signal — Acceptance Story",
+	"script": "Three stickmen cross a frozen relay station to deliver a final radio signal before the storm closes the valley.",
+	"characters": [
+		{
+			"characterId": "operator",
+			"name": "Operator",
+			"visualIdentity": "round stickman head, black outline, flat cel shading",
+			"outfit": "yellow raincoat",
+			"accessories": ["red radio"],
+			"styleReferenceAssetIds": ["style-stickman"],
+			"characterSheetAssetIds": ["character-operator-sheet"],
+			"expressionReferenceAssetIds": ["expression-operator"],
+			"poseReferenceAssetIds": ["pose-operator"]
+		},
+		{
+			"characterId": "relay",
+			"name": "Relay",
+			"visualIdentity": "round stickman head, black outline, flat cel shading",
+			"outfit": "dark blue parka",
+			"accessories": ["headlamp"],
+			"styleReferenceAssetIds": ["style-stickman"],
+			"characterSheetAssetIds": ["character-relay-sheet"],
+			"expressionReferenceAssetIds": ["expression-relay"],
+			"poseReferenceAssetIds": ["pose-relay"]
+		},
+		{
+			"characterId": "beacon",
+			"name": "Beacon",
+			"visualIdentity": "round stickman head, black outline, flat cel shading",
+			"outfit": "red scarf and grey coat",
+			"accessories": ["map case"],
+			"styleReferenceAssetIds": ["style-stickman"],
+			"characterSheetAssetIds": ["character-beacon-sheet"],
+			"expressionReferenceAssetIds": ["expression-beacon"],
+			"poseReferenceAssetIds": ["pose-beacon"]
+		}
+	],
+	"environments": [
+		{
+			"environmentId": "relay-station",
+			"description": "snow-covered radio relay station with warm window light",
+			"backgroundReferenceAssetIds": ["background-relay-station"],
+			"continuityNotes": [
+				"same antenna silhouette",
+				"snow direction follows the storm"
+			]
+		},
+		{
+			"environmentId": "ice-tunnel",
+			"description": "narrow blue ice tunnel leading beneath the ridge",
+			"backgroundReferenceAssetIds": ["background-ice-tunnel"],
+			"continuityNotes": [
+				"cold blue palette",
+				"lamp reflections remain on the left wall"
+			]
+		},
+		{
+			"environmentId": "beacon-ridge",
+			"description": "windy ridge with a distant orange beacon",
+			"backgroundReferenceAssetIds": ["background-beacon-ridge"],
+			"continuityNotes": [
+				"beacon remains on the horizon",
+				"storm clouds move right to left"
+			]
+		}
+	],
+	"scenes": [
+		{
+			"sceneId": "scene-01",
+			"environmentId": "relay-station",
+			"characterIds": ["operator"],
+			"visualIntent": "wide establishing shot",
+			"prompt": "Operator enters the relay station during a snowstorm.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"background-relay-station",
+				"style-stickman"
+			]
+		},
+		{
+			"sceneId": "scene-02",
+			"environmentId": "relay-station",
+			"characterIds": ["operator"],
+			"visualIntent": "medium radio close-up",
+			"prompt": "Operator checks the red radio under an amber lamp.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"expression-operator",
+				"background-relay-station"
+			]
+		},
+		{
+			"sceneId": "scene-03",
+			"environmentId": "relay-station",
+			"characterIds": ["relay"],
+			"visualIntent": "doorway entrance",
+			"prompt": "Relay opens the frozen station door.",
+			"referenceAssetIds": [
+				"character-relay-sheet",
+				"pose-relay",
+				"background-relay-station"
+			]
+		},
+		{
+			"sceneId": "scene-04",
+			"environmentId": "relay-station",
+			"characterIds": ["operator", "relay"],
+			"visualIntent": "two-character conversation",
+			"prompt": "Operator and Relay compare the failing radio map.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"character-relay-sheet",
+				"background-relay-station"
+			]
+		},
+		{
+			"sceneId": "scene-05",
+			"environmentId": "ice-tunnel",
+			"characterIds": ["operator", "relay"],
+			"visualIntent": "tracking shot",
+			"prompt": "The pair descend into the blue ice tunnel.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"character-relay-sheet",
+				"background-ice-tunnel"
+			]
+		},
+		{
+			"sceneId": "scene-06",
+			"environmentId": "ice-tunnel",
+			"characterIds": ["operator"],
+			"visualIntent": "expression close-up",
+			"prompt": "Operator hears a faint voice through the radio.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"expression-operator",
+				"background-ice-tunnel"
+			]
+		},
+		{
+			"sceneId": "scene-07",
+			"environmentId": "ice-tunnel",
+			"characterIds": ["relay"],
+			"visualIntent": "low camera angle",
+			"prompt": "Relay braces the tunnel door against the wind.",
+			"referenceAssetIds": [
+				"character-relay-sheet",
+				"pose-relay",
+				"background-ice-tunnel"
+			]
+		},
+		{
+			"sceneId": "scene-08",
+			"environmentId": "ice-tunnel",
+			"characterIds": ["operator", "relay", "beacon"],
+			"visualIntent": "three-character reveal",
+			"prompt": "Beacon appears at the far end of the tunnel with the map case.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"character-relay-sheet",
+				"character-beacon-sheet"
+			]
+		},
+		{
+			"sceneId": "scene-09",
+			"environmentId": "ice-tunnel",
+			"characterIds": ["beacon"],
+			"visualIntent": "prop close-up",
+			"prompt": "Beacon unfolds the route map beside the blue ice wall.",
+			"referenceAssetIds": [
+				"character-beacon-sheet",
+				"expression-beacon",
+				"background-ice-tunnel"
+			]
+		},
+		{
+			"sceneId": "scene-10",
+			"environmentId": "beacon-ridge",
+			"characterIds": ["operator", "relay", "beacon"],
+			"visualIntent": "wide ridge transition",
+			"prompt": "The three stickmen emerge onto the beacon ridge.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"character-relay-sheet",
+				"background-beacon-ridge"
+			]
+		},
+		{
+			"sceneId": "scene-11",
+			"environmentId": "beacon-ridge",
+			"characterIds": ["operator"],
+			"visualIntent": "profile camera",
+			"prompt": "Operator watches the distant orange beacon.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"expression-operator",
+				"background-beacon-ridge"
+			]
+		},
+		{
+			"sceneId": "scene-12",
+			"environmentId": "beacon-ridge",
+			"characterIds": ["relay"],
+			"visualIntent": "wind pose",
+			"prompt": "Relay points toward the ridge through heavy snow.",
+			"referenceAssetIds": [
+				"character-relay-sheet",
+				"pose-relay",
+				"background-beacon-ridge"
+			]
+		},
+		{
+			"sceneId": "scene-13",
+			"environmentId": "beacon-ridge",
+			"characterIds": ["beacon"],
+			"visualIntent": "determined close-up",
+			"prompt": "Beacon tightens the scarf and starts the climb.",
+			"referenceAssetIds": [
+				"character-beacon-sheet",
+				"expression-beacon",
+				"background-beacon-ridge"
+			]
+		},
+		{
+			"sceneId": "scene-14",
+			"environmentId": "beacon-ridge",
+			"characterIds": ["operator", "relay"],
+			"visualIntent": "over-shoulder shot",
+			"prompt": "Operator and Relay protect the radio from the snow.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"character-relay-sheet",
+				"background-beacon-ridge"
+			]
+		},
+		{
+			"sceneId": "scene-15",
+			"environmentId": "beacon-ridge",
+			"characterIds": ["operator", "relay", "beacon"],
+			"visualIntent": "high-angle group shot",
+			"prompt": "The group reaches the beacon platform.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"character-relay-sheet",
+				"character-beacon-sheet"
+			]
+		},
+		{
+			"sceneId": "scene-16",
+			"environmentId": "beacon-ridge",
+			"characterIds": ["beacon"],
+			"visualIntent": "hands and prop",
+			"prompt": "Beacon connects the map case to the beacon console.",
+			"referenceAssetIds": [
+				"character-beacon-sheet",
+				"pose-beacon",
+				"background-beacon-ridge"
+			]
+		},
+		{
+			"sceneId": "scene-17",
+			"environmentId": "beacon-ridge",
+			"characterIds": ["operator"],
+			"visualIntent": "radio close-up",
+			"prompt": "Operator tunes the radio between static bursts.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"expression-operator",
+				"background-beacon-ridge"
+			]
+		},
+		{
+			"sceneId": "scene-18",
+			"environmentId": "beacon-ridge",
+			"characterIds": ["relay"],
+			"visualIntent": "reaction shot",
+			"prompt": "Relay realizes the signal is coming from tomorrow.",
+			"referenceAssetIds": [
+				"character-relay-sheet",
+				"expression-relay",
+				"background-beacon-ridge"
+			]
+		},
+		{
+			"sceneId": "scene-19",
+			"environmentId": "beacon-ridge",
+			"characterIds": ["operator", "relay"],
+			"visualIntent": "two-shot decision",
+			"prompt": "Operator and Relay choose to send the signal back.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"character-relay-sheet",
+				"background-beacon-ridge"
+			]
+		},
+		{
+			"sceneId": "scene-20",
+			"environmentId": "beacon-ridge",
+			"characterIds": ["operator", "relay", "beacon"],
+			"visualIntent": "hero group silhouette",
+			"prompt": "All three hold the beacon switch together.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"character-relay-sheet",
+				"character-beacon-sheet"
+			]
+		},
+		{
+			"sceneId": "scene-21",
+			"environmentId": "relay-station",
+			"characterIds": ["operator"],
+			"visualIntent": "distant return shot",
+			"prompt": "The relay station window glows across the storm valley.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"background-relay-station",
+				"style-stickman"
+			]
+		},
+		{
+			"sceneId": "scene-22",
+			"environmentId": "relay-station",
+			"characterIds": ["relay", "beacon"],
+			"visualIntent": "quiet aftermath",
+			"prompt": "Relay and Beacon return to the warm station room.",
+			"referenceAssetIds": [
+				"character-relay-sheet",
+				"character-beacon-sheet",
+				"background-relay-station"
+			]
+		},
+		{
+			"sceneId": "scene-23",
+			"environmentId": "relay-station",
+			"characterIds": ["operator", "relay", "beacon"],
+			"visualIntent": "final transmission",
+			"prompt": "The radio receives a clear reply as the storm fades.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"character-relay-sheet",
+				"character-beacon-sheet"
+			]
+		},
+		{
+			"sceneId": "scene-24",
+			"environmentId": "relay-station",
+			"characterIds": ["operator", "relay", "beacon"],
+			"visualIntent": "slow closing wide shot",
+			"prompt": "The three stickmen watch dawn arrive over the relay station.",
+			"referenceAssetIds": [
+				"character-operator-sheet",
+				"character-relay-sheet",
+				"background-relay-station"
+			]
+		}
+	]
+}

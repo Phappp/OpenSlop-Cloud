@@ -81,7 +81,7 @@ function NamedAssetsCard({ kind }: { kind: AssetKind }) {
 }
 
 function ReferencesCard() {
-	const { urls, add, remove } = useReferenceImages();
+	const { urls, names, add, remove } = useReferenceImages();
 	const { openPicker, uploading, inputElement } = useMediaUpload({
 		kinds: ["image"],
 		multiple: true,
@@ -103,6 +103,7 @@ function ReferencesCard() {
 							key={url}
 							url={url}
 							index={index}
+							name={names[index]}
 							onRemove={() => remove(index)}
 						/>
 					)),

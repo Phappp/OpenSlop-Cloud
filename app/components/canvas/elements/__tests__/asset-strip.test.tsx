@@ -4,7 +4,7 @@ import { act, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Descendant } from "slate";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { references } from "@/lib/canvas/__tests__/_assets";
+import { asset, references } from "@/lib/canvas/__tests__/_assets";
 import { findAsset, REFERENCE_URLS_ATTR } from "@/lib/canvas/assets";
 import { parseReferenceImages } from "@/lib/connectors/attributes/reference-images";
 import { ProjectStoreProvider } from "@/lib/project/project-store-provider";
@@ -27,8 +27,17 @@ import {
 	AssetStrip,
 	AssetStripAdd,
 	AssetStripMedia,
+	AssetStripNamedAssets,
 	AssetStripReferences,
 } from "../asset-strip";
+
+const voicePreview = vi.hoisted(() =>
+	vi.fn(async () => ({ url: "blob:voice-preview", durationSec: 3 })),
+);
+
+vi.mock("@/lib/connectors/use-create-connector", () => ({
+	useCreateConnector: () => () => ({ voicePreview }),
+}));
 
 vi.mock("@/app/components/canvas/workspace-context", () => ({
 	useShowWorkspace: () => true,
@@ -157,5 +166,20 @@ describe("AssetStrip", () => {
 		expect(
 			document.querySelector('button[aria-label="Edit Reference 1"]'),
 		).not.toBeNull();
+	});
+
+	it("shows a play control for a selected narrator voice", () => {
+		open(<AssetStripNamedAssets />, [
+			asset("asset_voice", {
+				name: "Narrator",
+				attrs: {
+					provider: "omnivoice",
+					model: "omnivoice-pytorch",
+					pickedVoiceId: "foreign-narrator-clone",
+				},
+			}),
+		]);
+
+		expect(document.querySelector('button[aria-label="Play"]')).not.toBeNull();
 	});
 });

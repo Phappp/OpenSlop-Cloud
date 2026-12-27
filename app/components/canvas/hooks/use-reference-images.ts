@@ -1,10 +1,11 @@
 import { useSlateSelector, useSlateStatic } from "slate-react";
 import { shallow } from "zustand/shallow";
 import { setReferenceImages } from "@/lib/canvas/asset-ops";
-import { referenceUrls } from "@/lib/canvas/assets";
+import { referenceNames, referenceUrls } from "@/lib/canvas/assets";
 
 export function useReferenceImages(): {
 	urls: string[];
+	names: string[];
 	add: (urls: string[]) => void;
 	remove: (index: number) => void;
 } {
@@ -13,6 +14,10 @@ export function useReferenceImages(): {
 	const current = () => referenceUrls(editor.children);
 	return {
 		urls: useSlateSelector((editor) => referenceUrls(editor.children), shallow),
+		names: useSlateSelector(
+			(editor) => referenceNames(editor.children),
+			shallow,
+		),
 		add: (added) => setReferenceImages(editor, [...current(), ...added]),
 		remove: (index) =>
 			setReferenceImages(editor, current().toSpliced(index, 1)),

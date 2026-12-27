@@ -19,6 +19,7 @@ export function useBuildContext(): () => BuildContext {
 			settings: buildSettings(store.getState()),
 			canvas: getCanvasElements(editor.children),
 			registry: DEFAULT_CONNECTOR_REGISTRY,
+			defaultModels: editor.defaultModels(),
 		}),
 		[store, editor, projectId],
 	);

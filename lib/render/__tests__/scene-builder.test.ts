@@ -6,6 +6,7 @@ import type { BuildLayoutOptions } from "../scene-builder";
 import type { ResolvedElement, Sequence, RenderLayout } from "../types";
 import { CONTENT_TYPES, type ContentType } from "@/lib/canvas/types";
 import { layoutOf } from "./_layout";
+import { layoutCaptions } from "../caption-rule";
 
 // The rendered transition overlap: TRANSITION_DURATION_SEC (0.4s) snapped to the
 // 24fps frame grid, which is what <TransitionSeries> actually lays down.
@@ -50,6 +51,60 @@ const crossfaded = (
 	elements: ResolvedElement[],
 	options?: Partial<BuildLayoutOptions>,
 ): RenderLayout => layoutOf(elements, { transitionType: "fade", ...options });
+
+describe("narrated stills", () => {
+	const image = el({ id: "A", type: "image", prompt: "Wide shot" });
+	const speech = el({
+		id: "B",
+		type: "speech",
+		mediaDurationSec: 4.01,
+		trimDurationSec: 4.01,
+		captions: ["Ngày", "thứ", "ba."].map((text, i) => ({
+			text,
+			startMs: [0, 1350, 3800][i],
+			endMs: [1350, 3800, 4010][i],
+			timestampMs: null,
+			confidence: null,
+		})),
+	});
+	it("cuts stills on a spoken word without delaying speech or extending the scene", () => {
+		const second = { ...image, id: "second", cutAtWord: 2 };
+		for (const storyPacing of [true, false]) {
+			const original = layoutOf([image, speech], { storyPacing });
+			const cut = layoutOf([image, second, speech], { storyPacing });
+			expect(cut.totalFrames).toBe(original.totalFrames);
+			expect(cut.series[1].start).toBeCloseTo(32 / 24);
+			expect(cut.series[0].duration).toEqual(cut.series[1].start);
+			expect(cut.sequences.speech).toEqual(original.sequences.speech);
+		}
+	});
+	it("retains the final word at a fractional frame without extending an intentional trim", () => {
+		const words = (duration: number) =>
+			layoutCaptions(
+				layoutOf([image, { ...speech, trimDurationSec: duration }]),
+			).flatMap((s) => s.line.tokens.map((t) => t.text));
+		expect(words(4.01)).toEqual(["Ngày", "thứ", "ba."]);
+		expect(words(3.8)).toEqual(["Ngày", "thứ"]);
+		expect(words(3.799)).toEqual(["Ngày"]);
+	});
+	it("holds the visual, merges flash captions and does not override active motion", () => {
+		const original = layoutOf([image, speech]);
+		const paced = layoutOf([image, speech], { storyPacing: true });
+		expect(paced.totalFrames - original.totalFrames).toBe(24);
+		expect(paced.series[0].element.motion).toBe("slowReveal");
+		expect(image.motion).toBe("none");
+		expect(layoutCaptions(paced).at(-1)?.duration).toBeGreaterThan(0.6);
+		expect(
+			layoutOf([{ ...image, motion: "panRight" }, speech], {
+				storyPacing: true,
+			}).series[0].element.motion,
+		).toBe("panRight");
+		expect(
+			layoutOf([image, speech], { transitionType: "fade", storyPacing: true })
+				.totalFrames,
+		).toBe(original.totalFrames);
+	});
+});
 
 describe("buildRenderLayout", () => {
 	describe("empty input", () => {

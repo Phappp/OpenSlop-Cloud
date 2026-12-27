@@ -4,8 +4,10 @@ import { listProviderKeys } from "@/lib/api/provider-keys";
 import { rowId } from "@/lib/api/request-schema-fields";
 import {
 	SAVED_PROJECT_COLUMNS,
+	normalizeSavedProjectUrls,
 	parseSavedProject,
 } from "@/lib/project/saved-project";
+import { AssetBundle } from "@/lib/api/asset-bundle";
 import { createClient } from "@/lib/supabase/server";
 import { AccountSchema } from "@/lib/user/account";
 import ProjectEditor from "./project-editor";
@@ -47,7 +49,10 @@ export default async function ProjectPage({
 		<ProjectEditor
 			key={id}
 			projectId={id}
-			initial={parseSavedProject(project)}
+			initial={normalizeSavedProjectUrls(
+				parseSavedProject(project),
+				AssetBundle.baseUrl,
+			)}
 			initialTranscript={transcript}
 			account={AccountSchema.parse(user)}
 			providerKeys={providerKeys}

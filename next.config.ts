@@ -4,6 +4,23 @@ import { BLOB_BASE_URL } from "./lib/blob";
 // Only the committed fixture host is known at build time. Runtime Supabase
 // media is rendered outside next/image; do not freeze local endpoint env here.
 const blobPatterns = [new URL(`${BLOB_BASE_URL}/**`)];
+const localBlobPatterns =
+	process.env.OPENSLOP_RUNTIME_LOCAL_MODE === "1"
+		? [
+				{
+					protocol: "http" as const,
+					hostname: "127.0.0.1",
+					port: "29011",
+					pathname: "/**",
+				},
+				{
+					protocol: "http" as const,
+					hostname: "localhost",
+					port: "29011",
+					pathname: "/**",
+				},
+			]
+		: [];
 
 const SECURITY_HEADERS = [
 	{ key: "X-Content-Type-Options", value: "nosniff" },
@@ -20,9 +37,9 @@ const nextConfig: NextConfig = {
 	// Loads its per-platform compositor binary at runtime
 	serverExternalPackages: ["@remotion/renderer"],
 	images: {
-		remotePatterns: blobPatterns,
+		remotePatterns: [...blobPatterns, ...localBlobPatterns],
 		// Dynamic local object URLs are not passed through next/image.
-		dangerouslyAllowLocalIP: false,
+		dangerouslyAllowLocalIP: process.env.OPENSLOP_RUNTIME_LOCAL_MODE === "1",
 	},
 	experimental: {
 		agentUpgrade: "security",

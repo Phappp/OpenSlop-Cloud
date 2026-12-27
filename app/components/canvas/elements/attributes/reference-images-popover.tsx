@@ -52,7 +52,7 @@ export function ReferenceImagesEditor({
 }: LaidOutTarget & { empty?: React.ReactNode }) {
 	const { element, attrKey, label } = target;
 	const editor = useSlateStatic();
-	const { urls: projectImages } = useReferenceImages();
+	const { urls: projectImages, names: projectNames } = useReferenceImages();
 	const override = ownReferences(target);
 	const urls = override ?? projectImages;
 	const setOverride = (next: string[] | null) =>
@@ -95,6 +95,7 @@ export function ReferenceImagesEditor({
 								key={url}
 								url={url}
 								index={index}
+								name={!override ? projectNames[index] : undefined}
 								onRemove={() => setOverride(urls.filter((_, i) => i !== index))}
 							/>
 						))}

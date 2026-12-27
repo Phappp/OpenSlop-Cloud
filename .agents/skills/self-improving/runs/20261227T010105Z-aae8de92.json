@@ -1,0 +1,43 @@
+{
+  "runId": "20261227T010105Z-aae8de92",
+  "task": "Audit Watchtower video pipeline and upgrade production quality",
+  "status": "partial",
+  "startedAt": "2026-12-27T01:01:05.224587Z",
+  "finishedAt": "2026-12-27T01:31:19.059337Z",
+  "selectedLessonIds": [
+    "flux-reference-dry-run",
+    "local-voice-preview-requires-project-scope-v1",
+    "named-prop-reference-visible",
+    "nox-dry-run-reference-budget-v1",
+    "nox-identity-lock",
+    "nox-shot-continuity",
+    "omnivoice-windows-stdin-must-use-utf8-v1",
+    "scene-prompt-visible-subjects"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Preserve full speech tail when aligning to frames. Strengthen reference and cloned speech validation."
+  ],
+  "evidence": [
+    "docs/video-quality-upgrade-report.md",
+    "tmp/watch-qc/regression.log",
+    "tmp/watch-qc/master-qc.json"
+  ],
+  "outcome": "Reviewed 150 assets, exported 1080p project, mastered audio, checked full decode and matched 2216 subtitle words.",
+  "quality": {
+    "efficiency": 4,
+    "quality": 3,
+    "correctness": 4,
+    "reusability": 4,
+    "stability": 5
+  },
+  "newKnowledgeIds": [
+    "narration-frame-tail"
+  ],
+  "unresolvedIssues": [
+    "Visual defects in existing illustrations persist. No new GPU inference."
+  ]
+}

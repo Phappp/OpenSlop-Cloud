@@ -140,6 +140,11 @@ async function render(
 			width: Math.round(inputProps.width * renderScale(resolution)),
 			height: Math.round(inputProps.height * renderScale(resolution)),
 			fps: inputProps.fps,
+			frames: composition.durationInFrames,
+			narrated: Boolean(
+				(inputProps.sequences as { speech?: unknown[] } | undefined)?.speech
+					?.length,
+			),
 		});
 		const video = await openAsBlob(outputLocation);
 		const url = await putLocalObject(`renders/${renderId}/video.mp4`, video, {
@@ -162,7 +167,13 @@ async function render(
 
 async function validateRenderedVideo(
 	outputLocation: string,
-	expected: { width: number; height: number; fps: number },
+	expected: {
+		width: number;
+		height: number;
+		fps: number;
+		frames: number;
+		narrated: boolean;
+	},
 ): Promise<number> {
 	const ffprobe = process.env.OPENSLOP_FFPROBE_PATH ?? "ffprobe";
 	const { stdout } = await execFile(
@@ -185,6 +196,8 @@ async function validateRenderedVideo(
 			width?: number;
 			height?: number;
 			avg_frame_rate?: string;
+			duration?: string;
+			nb_frames?: string;
 		}>;
 		format?: { duration?: string };
 	};
@@ -211,5 +224,21 @@ async function validateRenderedVideo(
 	const durationSec = Number(probe.format?.duration);
 	if (!Number.isFinite(durationSec) || durationSec <= 0)
 		throw new Error("Rendered MP4 has no positive duration");
+	const actualFrames = Number(video.nb_frames);
+	if (Number.isFinite(actualFrames) && actualFrames !== expected.frames)
+		throw new Error("Rendered MP4 frame count does not match the timeline");
+	if (
+		Math.abs(
+			Number(video.duration ?? durationSec) * expected.fps - expected.frames,
+		) > 2
+	)
+		throw new Error("Rendered MP4 duration does not match the timeline");
+	if (
+		expected.narrated &&
+		!probe.streams?.some(
+			(s) => s.codec_type === "audio" && Number(s.duration ?? durationSec) > 0,
+		)
+	)
+		throw new Error("Rendered narration is missing its audio stream");
 	return durationSec;
 }

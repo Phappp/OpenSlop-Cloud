@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { IconComponent } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -60,6 +61,7 @@ export function AssetTile({
 	children?: React.ReactNode;
 	fallback?: "initial" | "icon";
 }) {
+	const [isHovered, setIsHovered] = useState(false);
 	const viewer = useViewLarger(
 		previewUrl
 			? {
@@ -79,13 +81,18 @@ export function AssetTile({
 			name.trim().charAt(0).toUpperCase()
 		);
 	return (
-		<Thumbnail className="group/tile relative">
+		<Thumbnail
+			className="group/tile relative"
+			onMouseEnter={() => setIsHovered(true)}
+			onMouseLeave={() => setIsHovered(false)}
+		>
 			<ThumbnailFace className="@container/tile">
 				{previewUrl ? (
 					<MediaWithSkeleton
 						key={previewUrl}
 						outputKind={previewKind}
 						src={previewUrl}
+						objectFit={"contain"}
 						alt=""
 					/>
 				) : (
@@ -97,7 +104,7 @@ export function AssetTile({
 					<Skeleton className="absolute inset-0" aria-hidden />
 				)}
 				{children}
-				{primary && <TilePrimaryAction {...primary} />}
+				{primary && <TilePrimaryAction {...primary} visible={isHovered} />}
 				{isGenerationActive(status) ? (
 					<GenerationIndicator
 						status={status}
@@ -106,7 +113,7 @@ export function AssetTile({
 						className="absolute top-1 right-1"
 					/>
 				) : (
-					<TileMenu label={name}>
+					<TileMenu label={name} visible={isHovered}>
 						{viewer.item}
 						{menu}
 						{onRemove && <RemoveItem onSelect={onRemove} />}

@@ -10,6 +10,7 @@ import type {
 	ConnectorConfig,
 	ModelRef,
 } from "@/lib/connectors/types";
+import type { ConnectorModels } from "@/lib/connectors/models";
 import type { ProjectData } from "@/lib/project/store";
 import type { NodeInputs } from "./inputs";
 
@@ -49,6 +50,8 @@ export type BuildContext = {
 	settings: ReturnType<typeof buildSettings>;
 	canvas: CanvasElement[];
 	registry: ConnectorRegistry;
+	/** Defaults must be part of the graph so inherited models are used at run time. */
+	defaultModels?: ConnectorModels;
 };
 
 export const hasPrompt = (node: GenerationNode) => Boolean(node.inputs.prompt);

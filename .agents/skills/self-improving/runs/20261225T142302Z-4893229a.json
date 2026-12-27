@@ -1,0 +1,33 @@
+{
+  "runId": "20261225T142302Z-4893229a",
+  "task": "Fix narrator voice preview failure from asset tile",
+  "status": "completed",
+  "startedAt": "2026-12-25T14:23:02.993648Z",
+  "finishedAt": "2026-12-25T14:35:30.346665Z",
+  "selectedLessonIds": [
+    "voice-language-consistency-observation",
+    "audio-transition-artifact",
+    "tile-action-hover-pointer-fallback-v1"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "HttpTTSGateway now sends projectId with preview requests; voice preview route validates ownership and supplies a random server-owned preview job scope; gateway regression assertion added."
+  ],
+  "evidence": [
+    "Before fix: production log showed OmniVoice TTS requires a project-scoped job scope and UI returned 500 Voice preview failed. After build/restart: authenticated local endpoint returned 200 with preview URL and durationSec 10.92; returned audio URL returned HTTP 200, audio/wav, 524204 bytes. Focused tests 3 files/33 tests passed; typecheck, ESLint, build, and git diff check passed."
+  ],
+  "outcome": "Fixed narrator voice preview failure by forwarding the active projectId and creating a server-owned project-scoped provider scope.",
+  "quality": {
+    "correctness": 5,
+    "completeness": 5,
+    "regression_safety": 5,
+    "evidence_quality": 5
+  },
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "The preview is generated on CPU and first-run latency is high because OmniVoice has to synthesize the sample; this is expected behavior, not a functional failure."
+  ]
+}

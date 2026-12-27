@@ -48,6 +48,8 @@ const SPECS: Record<
 		rotation: 0,
 		extraScale: ramp(f, d, 0.1, 0),
 	}),
+	slowPush: (f, d) => ({ ...ZERO, extraScale: ramp(f, d, 0, 0.052) }),
+	slowReveal: (f, d) => ({ ...ZERO, extraScale: ramp(f, d, 0.052, 0) }),
 	pushIn: (f, d) => ({ ...ZERO, extraScale: ramp(f, d, 0, 0.15) }),
 	pullOut: (f, d) => ({ ...ZERO, extraScale: ramp(f, d, 0.15, 0) }),
 	panLeft: (f, d) => ({ ...ZERO, tx: ramp(f, d, 4, -4) }),

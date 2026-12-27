@@ -1,0 +1,35 @@
+{
+  "runId": "20261225T145447Z-27e6d27f",
+  "task": "Keep narrator preview language aligned with project language",
+  "status": "completed",
+  "startedAt": "2026-12-25T14:54:47.962365Z",
+  "finishedAt": "2026-12-25T15:15:29.299306Z",
+  "selectedLessonIds": [
+    "local-voice-preview-requires-project-scope-v1",
+    "voice-language-consistency-observation"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Added managed narrator language sync in CanvasProviders, pure sync rules/tests, and UTF-8 handling for the OmniVoice Python worker on Windows."
+  ],
+  "evidence": [
+    "Focused Vitest: 3 files / 29 tests passed; typecheck passed; targeted ESLint passed; production build passed with only pre-existing dynamic filesystem warnings; project-scoped Vietnamese preview returned HTTP 200 audio/wav 493484 bytes."
+  ],
+  "outcome": "Project language now synchronizes managed OmniVoice Narrator previews. Vietnamese preview was verified end-to-end over the local API after fixing Windows stdin encoding.",
+  "quality": {
+    "correctness": 5,
+    "completeness": 4,
+    "evidence": 5,
+    "efficiency": 4,
+    "safety": 5
+  },
+  "newKnowledgeIds": [
+    "omnivoice-windows-stdin-must-use-utf8-v1"
+  ],
+  "unresolvedIssues": [
+    "A Vietnamese clone profile is not present locally, so switching from the managed English clone selects the available design-vi-calm voice. Custom/provider-specific voices are intentionally not auto-replaced."
+  ]
+}

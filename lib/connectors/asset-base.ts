@@ -36,6 +36,7 @@ export abstract class BaseJobConnector<
 		if (!completed.result) {
 			throw new Error("Generation completed without a result");
 		}
+		await AssetBundle.ensureRuntimeBaseUrl();
 		return {
 			...(await this.resolveBundle(AssetBundle.fromResponse(completed.result))),
 			costUsd: completed.costUsd ?? undefined,

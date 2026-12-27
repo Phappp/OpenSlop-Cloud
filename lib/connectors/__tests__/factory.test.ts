@@ -46,6 +46,7 @@ describe("resolveAttributeSchema", () => {
 			"provider",
 			"model",
 			"referenceImagesOverride",
+			"noxView",
 			"resolution",
 			"format",
 			"motion",

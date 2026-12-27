@@ -1,0 +1,49 @@
+{
+	"schema_version": "timeline.v2",
+	"project_id": "demo_001",
+	"revision": 1,
+	"locale": "en-US",
+	"fps": { "num": 24, "den": 1 },
+	"canvas": { "width": 1920, "height": 1080 },
+	"duration_frames": 72,
+	"voice_asset_id": "voice_demo",
+	"shots": [
+		{
+			"shot_id": "s01",
+			"beat_ids": ["b01"],
+			"start_frame": 0,
+			"end_frame": 72,
+			"asset_id": "img_storm",
+			"shot_type": "establishing",
+			"visual_intent": "Stormy coast",
+			"motion": {
+				"tier": "A1",
+				"keyframes": [
+					{ "t": 0, "x": 0.5, "y": 0.5, "zoom": 1.02 },
+					{ "t": 1, "x": 0.5, "y": 0.5, "zoom": 1.08 }
+				]
+			},
+			"transition_out": { "type": "cut", "frames": 0 },
+			"locked": false
+		}
+	],
+	"audio_cues": [
+		{
+			"cue_id": "v01",
+			"track": "narration",
+			"asset_id": "voice_demo",
+			"start_ms": 0,
+			"end_ms": 2800,
+			"gain_db": 0
+		}
+	],
+	"subtitles": [
+		{
+			"cue_id": "c01",
+			"start_ms": 200,
+			"end_ms": 2700,
+			"text": "A storm covered the coast."
+		}
+	],
+	"metadata": { "profile": "balanced", "illustrative_fixture": true }
+}

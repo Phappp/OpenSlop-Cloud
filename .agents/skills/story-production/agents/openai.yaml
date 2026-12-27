@@ -1,0 +1,4 @@
+interface:
+  display_name: "Story Production"
+  short_description: "Build reference-aware storyboards across topics"
+  default_prompt: "Use $story-production to plan or revise a visual story with a Story Bible, reference-aware scene manifest, continuity checks and offline dry run before generation."

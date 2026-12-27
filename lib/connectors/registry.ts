@@ -43,7 +43,7 @@ const imageAsset = (kind: AssetKind): ConnectorConfig => ({
 	plugins: [
 		createImageAssetPlugin(kind),
 		createArtStylePlugin(),
-		createReferenceImagesPlugin(),
+		createReferenceImagesPlugin(true),
 		createDimensionsPlugin("image"),
 	],
 });

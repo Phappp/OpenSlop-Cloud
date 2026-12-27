@@ -10,6 +10,7 @@ import {
 	imageAssetNamesByKind,
 	getAssets,
 	getCanvasElements,
+	referenceNames,
 	referenceUrls,
 	voiceFrom,
 	voiceOf,
@@ -78,6 +79,21 @@ describe("referenceUrls", () => {
 		).toEqual(["https://img/b.png", "https://img/a.png"]);
 		expect(referenceUrls([])).toEqual([]);
 		expect(referenceUrls([asset("asset_references")])).toEqual([]);
+	});
+
+	it("uses localized names when present and keeps numbered fallback for old projects", () => {
+		const refs = references("https://img/a.png", "https://img/b.png");
+		refs.generationAttributes = {
+			...refs.generationAttributes,
+			names: JSON.stringify(["Nox - Toàn thân", "Tháp canh - Ngoại cảnh"]),
+		};
+		expect(referenceNames([refs])).toEqual([
+			"Nox - Toàn thân",
+			"Tháp canh - Ngoại cảnh",
+		]);
+		expect(referenceNames([references("https://img/a.png")])).toEqual([
+			"Reference 1",
+		]);
 	});
 });
 

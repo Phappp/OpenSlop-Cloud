@@ -6,30 +6,27 @@ import { OPENSLOP_SFX_MODELS } from "@/lib/connectors/sfx/openslop/models";
 import { OPENSLOP_STT_MODELS } from "@/lib/connectors/stt/openslop/models";
 import { OPENSLOP_TTS_MODELS } from "@/lib/connectors/tts/openslop/models";
 import { OPENSLOP_VIDEO_MODELS } from "@/lib/connectors/video/openslop/models";
-import { MockImage } from "@/lib/providers/image/mock";
 import { RunwareImage } from "@/lib/providers/image/runware";
 import { AnthropicLLM } from "@/lib/providers/llm/anthropic";
-import { MockLLM } from "@/lib/providers/llm/mock";
 import { ElevenLabsMusic } from "@/lib/providers/music/elevenlabs";
-import { MockMusic } from "@/lib/providers/music/mock";
 import { ElevenLabsSFX } from "@/lib/providers/sfx/elevenlabs";
-import { MockSFX } from "@/lib/providers/sfx/mock";
 import { ElevenLabsSTT } from "@/lib/providers/stt/elevenlabs";
-import { MockSTT } from "@/lib/providers/stt/mock";
 import { CartesiaTTS } from "@/lib/providers/tts/cartesia";
-import { MockTTS } from "@/lib/providers/tts/mock";
 import type { ProviderType, Providers } from "@/lib/providers/types";
-import { MockVideo } from "@/lib/providers/video/mock";
 import { RunwareVideo } from "@/lib/providers/video/runware";
 
-const hosted = <R, M>(
+const hosted = <R>(
 	envVar: string,
 	Real: new (apiKey: string) => R,
-	Mock: new () => M,
-): (() => R | M) =>
+): (() => R) =>
 	once(() => {
 		const apiKey = process.env[envVar];
-		return apiKey ? new Real(apiKey) : new Mock();
+		if (!apiKey?.trim()) {
+			throw new Error(
+				`This real provider requires ${envVar}. Mock media providers are disabled; configure the key before generating.`,
+			);
+		}
+		return new Real(apiKey);
 	});
 
 type Sources<K extends ProviderType, TModels> = Record<
@@ -48,37 +45,29 @@ const OPENSLOP_PROVIDERS: {
 	stt: Sources<"stt", typeof OPENSLOP_STT_MODELS>;
 } = {
 	llm: {
-		"Claude Opus 5.5": hosted("ANTHROPIC_API_KEY", AnthropicLLM, MockLLM),
-		"Claude Opus 5": hosted("ANTHROPIC_API_KEY", AnthropicLLM, MockLLM),
+		"Claude Opus 5.5": hosted("ANTHROPIC_API_KEY", AnthropicLLM),
+		"Claude Opus 5": hosted("ANTHROPIC_API_KEY", AnthropicLLM),
 	},
-	tts: { "Sonic 3.6": hosted("CARTESIA_API_KEY", CartesiaTTS, MockTTS) },
+	tts: { "Sonic 3.6": hosted("CARTESIA_API_KEY", CartesiaTTS) },
 	image: {
-		"Muse Image": hosted("RUNWARE_API_KEY", RunwareImage, MockImage),
-		"Seedream 5 Lite": hosted("RUNWARE_API_KEY", RunwareImage, MockImage),
-		"Grok Imagine 2.0": hosted("RUNWARE_API_KEY", RunwareImage, MockImage),
-		"GPT Image 2.6 Sunburst": hosted(
-			"RUNWARE_API_KEY",
-			RunwareImage,
-			MockImage,
-		),
+		"Muse Image": hosted("RUNWARE_API_KEY", RunwareImage),
+		"Seedream 5 Lite": hosted("RUNWARE_API_KEY", RunwareImage),
+		"Grok Imagine 2.0": hosted("RUNWARE_API_KEY", RunwareImage),
+		"GPT Image 2.6 Sunburst": hosted("RUNWARE_API_KEY", RunwareImage),
 	},
 	video: {
-		"Kling 3 Omni": hosted("RUNWARE_API_KEY", RunwareVideo, MockVideo),
-		"Kling 4 Omni": hosted("RUNWARE_API_KEY", RunwareVideo, MockVideo),
-		"Seedance 2 Fast": hosted("RUNWARE_API_KEY", RunwareVideo, MockVideo),
+		"Kling 3 Omni": hosted("RUNWARE_API_KEY", RunwareVideo),
+		"Kling 4 Omni": hosted("RUNWARE_API_KEY", RunwareVideo),
+		"Seedance 2 Fast": hosted("RUNWARE_API_KEY", RunwareVideo),
 	},
 	sfx: {
-		"Eleven Text to Sound v2": hosted(
-			"ELEVENLABS_API_KEY",
-			ElevenLabsSFX,
-			MockSFX,
-		),
+		"Eleven Text to Sound v2": hosted("ELEVENLABS_API_KEY", ElevenLabsSFX),
 	},
 	music: {
-		"Eleven Music v1": hosted("ELEVENLABS_API_KEY", ElevenLabsMusic, MockMusic),
+		"Eleven Music v1": hosted("ELEVENLABS_API_KEY", ElevenLabsMusic),
 	},
 	stt: {
-		"Scribe v2": hosted("ELEVENLABS_API_KEY", ElevenLabsSTT, MockSTT),
+		"Scribe v2": hosted("ELEVENLABS_API_KEY", ElevenLabsSTT),
 	},
 };
 

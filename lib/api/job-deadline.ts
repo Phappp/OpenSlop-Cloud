@@ -12,8 +12,11 @@ const TIMEOUT_MINUTES: Record<JobConnectorType, number> = {
 };
 
 /** The one owner of job deadlines: a live job past its deadline is failed. */
-export async function failIfExpired<T extends JobPollRow>(job: T): Promise<T> {
-	const minutes = TIMEOUT_MINUTES[job.connector_type];
+export async function failIfExpired<T extends JobPollRow>(
+	job: T,
+	calibrationMinutes?: 60,
+): Promise<T> {
+	const minutes = calibrationMinutes ?? TIMEOUT_MINUTES[job.connector_type];
 	const ageMs = Date.now() - Date.parse(job.created_at);
 	if (isTerminal(job.status) || ageMs <= minutes * 60_000) return job;
 	const error = `Job timed out after ${minutes} minutes`;

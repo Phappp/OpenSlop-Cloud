@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openslop.local/self-improving/lesson.schema.json",
+  "type": "object",
+  "required": ["id", "title", "summary", "evidenceState", "confidence", "tags", "whenToApply", "evidence", "reproduction", "regressionChecks", "related", "createdAt", "updatedAt"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,80}$"},
+    "title": {"type": "string", "minLength": 3},
+    "summary": {"type": "string", "minLength": 3},
+    "evidenceState": {"enum": ["verified", "observed", "hypothesis", "superseded", "retired"]},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "tags": {"type": "array", "items": {"type": "string"}},
+    "whenToApply": {"type": "array", "items": {"type": "string"}},
+    "evidence": {"type": "array", "items": {"type": "object", "required": ["type", "path", "note"], "properties": {"type": {"type": "string"}, "path": {"type": "string"}, "note": {"type": "string"}}}},
+    "reproduction": {"type": "array", "items": {"type": "string"}},
+    "regressionChecks": {"type": "array", "items": {"type": "string"}},
+    "related": {"type": "array", "items": {"type": "string"}},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "updatedAt": {"type": "string", "format": "date-time"}
+  },
+  "additionalProperties": true
+}

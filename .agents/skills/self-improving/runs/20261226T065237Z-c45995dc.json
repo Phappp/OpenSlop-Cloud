@@ -1,0 +1,39 @@
+{
+  "runId": "20261226T065237Z-c45995dc",
+  "task": "Let script-writing AI choose scene references and Nox camera views, offline",
+  "status": "completed",
+  "startedAt": "2026-12-26T06:52:37.531854Z",
+  "finishedAt": "2026-12-26T07:04:30.878707Z",
+  "selectedLessonIds": [
+    "flux-reference-dry-run",
+    "named-prop-reference-visible",
+    "scene-prompt-visible-subjects",
+    "watchtower-reference-bundle-v1",
+    "nox-identity-lock",
+    "nox-shot-continuity",
+    "vastai-comfyui-400-preflight",
+    "vastai-bandwidth-dominates-cold-start"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Explicit Nox view, asset review and background routing"
+  ],
+  "evidence": [
+    "tmp/nox-angle-dry.json"
+  ],
+  "outcome": "9 local workflows passed, no rental",
+  "quality": {
+    "correctness": 4,
+    "stability": 4,
+    "reusability": 5
+  },
+  "newKnowledgeIds": [
+    "nox-script-angle"
+  ],
+  "unresolvedIssues": [
+    "Caption fonts mock failed, live AI and inference untested"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "runId": "20261225T132931Z-77358c84",
+  "task": "Fix missing and broken topic-4 reference images in OpenSlop UI",
+  "status": "completed",
+  "startedAt": "2026-12-25T13:29:31.139385Z",
+  "finishedAt": "2026-12-25T13:39:08.904498Z",
+  "selectedLessonIds": [
+    "nox-identity-lock",
+    "watchtower-reference-bundle-v1",
+    "vastai-bandwidth-dominates-cold-start",
+    "vastai-comfyui-400-preflight"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Added the watchtower-365-days reference bundle and updated project 7a9a472f-06af-4ea3-afdb-a5c21d1cffe4 asset_references from stale localhost:3001 single-reference data to four same-origin root-relative references."
+  ],
+  "evidence": [
+    "REST project readback: reference count=4; HTTP HEAD checks: all four PNG endpoints returned 200 image/png; home and project routes returned 200; self-improving validator PASS (6 lessons)."
+  ],
+  "outcome": "Repaired topic-4 reference bundle in the live local project: four root-relative references now persist and all four assets return HTTP 200 from production at localhost:3000.",
+  "quality": {
+    "correctness": 5,
+    "efficiency": 4,
+    "reliability": 4,
+    "cost": 5,
+    "ux": 4
+  },
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "Browser connector was unavailable in this chat, so the final visual refresh could not be clicked manually; the live database and HTTP asset serving were verified instead."
+  ]
+}

@@ -14,6 +14,7 @@ import { findBlockById } from "@/lib/canvas/editor-ops";
 import { SortableScene } from "./dnd/sortable-scene";
 import { SortableContent } from "./dnd/sortable-content";
 import { DragOverlayPreview } from "./dnd/drag-overlay";
+import { decorateSpeech, SpeechLeaf } from "./elements/speech-cue";
 import { MentionEditable } from "./elements/mention-editable";
 import {
 	CANVAS_TEXT_CLASS,
@@ -61,6 +62,9 @@ export default function Canvas() {
 	return (
 		<DragTransferContext value={dragTransferStore}>
 			<DndContext
+				// dnd-kit 6 generates its accessibility IDs from a module-level
+				// counter. A stable id keeps SSR and client hydration aligned.
+				id="story-canvas-dnd"
 				sensors={sensors}
 				collisionDetection={canvasCollisionDetection}
 				onDragStart={handleDragStart}
@@ -73,6 +77,8 @@ export default function Canvas() {
 					strategy={verticalListSortingStrategy}
 				>
 					<MentionEditable
+						decorate={decorateSpeech}
+						renderLeaf={SpeechLeaf}
 						placeholder="Start typing your story…"
 						renderPlaceholder={renderPlaceholder}
 						renderElement={renderElement}

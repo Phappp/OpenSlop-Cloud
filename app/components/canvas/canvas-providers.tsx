@@ -21,6 +21,7 @@ import { MediaPanelProvider } from "./media/media-panel-context";
 import { AssetEditProvider } from "./elements/named-asset/asset-edit-provider";
 import { useEditorSession } from "./hooks/use-editor-session";
 import { useProjectHistoryHotkeys } from "./project-history-keymap";
+import { NarratorLanguageSync } from "./narrator-language-sync";
 
 const CanvasScopedProviders = composeProviders(
 	WorkspaceProvider,
@@ -57,6 +58,7 @@ export function CanvasProviders({ children }: { children: ReactNode }) {
 		>
 			<CanvasHistoryProvider history={history}>
 				<CanvasScopedProviders>
+					<NarratorLanguageSync />
 					<ActiveCaptionFont />
 					<SloppyUnread />
 					{children}

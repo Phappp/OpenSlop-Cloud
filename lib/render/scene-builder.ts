@@ -18,6 +18,7 @@ import { transitionOverlapSec } from "./transitions";
 export type BuildLayoutOptions = Pick<
 	VideoSettings,
 	| "transitionType"
+	| "storyPacing"
 	| "aspectRatio"
 	| "captions"
 	| "captionStyle"
@@ -94,6 +95,7 @@ export function buildRenderLayout(
 	elements: ResolvedElement[],
 	{
 		transitionType,
+		storyPacing,
 		aspectRatio,
 		captions,
 		captionStyle,
@@ -113,13 +115,64 @@ export function buildRenderLayout(
 	let cursor = 0;
 	let overlaySec = 0;
 
-	for (const raw of elements) {
+	const story = storyPacing && transitionType === "none";
+	let insert: ResolvedElement | undefined;
+	for (const [index, raw] of elements.entries()) {
+		const next = elements[index + 1];
+		// Only a narrated still may grow. Leave authored trims, clips and multi-layer edits alone.
+		const previous = elements[index - 1];
+		// Defer the second still until the shared narration has established its slot.
+		if (
+			transitionType === "none" &&
+			raw.type === "image" &&
+			Number.isInteger(raw.cutAtWord) &&
+			(raw.cutAtWord ?? 0) > 1 &&
+			previous?.type === "image" &&
+			previous.sceneId === raw.sceneId &&
+			next?.type === "speech" &&
+			next.sceneId === raw.sceneId &&
+			next.trimStartSec === 0 &&
+			next.trimDurationSec === next.mediaDurationSec &&
+			elements[index + 2]?.sceneId !== raw.sceneId &&
+			elements[index - 2]?.sceneId !== raw.sceneId &&
+			previous.trimDurationSec === 0 &&
+			raw.trimDurationSec === 0
+		) {
+			insert = raw;
+			continue;
+		}
+		const narratedStill =
+			story &&
+			raw.type === "speech" &&
+			previous?.type === "image" &&
+			previous.sceneId === raw.sceneId &&
+			(!next || next.sceneId !== raw.sceneId) &&
+			raw.trimStartSec === 0 &&
+			raw.trimDurationSec === raw.mediaDurationSec;
+		// Rounding down a complete utterance clips its last word in trimCaptions.
+		// Authored out-points keep normal snapping.
+		const fullSpeech =
+			raw.type === "speech" &&
+			raw.trimStartSec === 0 &&
+			raw.trimDurationSec === raw.mediaDurationSec;
+		const mediaEnd = fullSpeech
+			? Math.ceil(raw.mediaDurationSec * fps - FRAME_EPSILON) / fps
+			: onGrid(raw.mediaDurationSec);
 		const element = {
 			...raw,
-			trimDurationSec: onGrid(raw.trimDurationSec),
-			mediaDurationSec: onGrid(raw.mediaDurationSec),
+			trimDurationSec: fullSpeech ? mediaEnd : onGrid(raw.trimDurationSec),
+			mediaDurationSec: mediaEnd,
 		};
 		const stride = onGrid(loopStrideSec(element));
+		// The last whole word of an intentional cut can also fall between frames.
+		// Clamp its display time, never bring back a word beyond the authored cut.
+		if (!fullSpeech && raw.type === "speech" && raw.captions) {
+			const authoredEnd = (raw.trimStartSec + raw.trimDurationSec) * 1000;
+			const frameEnd = (raw.trimStartSec + element.trimDurationSec) * 1000;
+			element.captions = raw.captions
+				.filter((c) => c.endMs <= authoredEnd && c.startMs < frameEnd)
+				.map((c) => (c.endMs > frameEnd ? { ...c, endMs: frameEnd } : c));
+		}
 		let current = series.at(-1);
 		const foregroundCursor = getForegroundCursor(current, cursor);
 
@@ -149,9 +202,55 @@ export function buildRenderLayout(
 					series.push(current);
 				}
 				overlaySec += element.trimDurationSec;
+				if (narratedStill) {
+					const pause = onGrid(
+						!next
+							? 1
+							: /[?!…]$/.test(raw.prompt.trim()) ||
+								  element.trimDurationSec >= 4.5
+								? 0.5
+								: 0.3,
+					);
+					overlaySec += pause;
+					const still = current.element;
+					if (
+						still.motion === "none" &&
+						element.trimDurationSec >= 3.5 &&
+						series.at(-2)?.element.motion !== "slowPush" &&
+						series.at(-2)?.element.motion !== "slowReveal"
+					) {
+						if (/\b(wide|establishing|panorama)\b/i.test(still.prompt))
+							still.motion = "slowReveal";
+						else if (
+							/\b(close[- ]?up|detail|insert|medium|portrait)\b/i.test(
+								still.prompt,
+							)
+						)
+							still.motion = "slowPush";
+					}
+				}
 				current.minDuration = Math.max(current.minDuration, overlaySec);
 				pushSequence(sequences, element, cursor, stride);
 				cursor += element.trimDurationSec;
+				if (insert) {
+					const word = (insert.cutAtWord ?? 1) - 1;
+					const ms = element.captions?.filter((c) =>
+						/[\p{L}\p{N}]/u.test(c.text),
+					)[word]?.startMs;
+					const count = element.prompt.trim().split(/\s+/).length;
+					const at =
+						ms == null ? (element.trimDurationSec * word) / count : ms / 1000;
+					const slot = totalDuration(current);
+					const margin = 1 / fps;
+					const cut = onGrid(
+						Math.max(margin, Math.min(element.trimDurationSec - margin, at)),
+					);
+					if (cut > 0 && cut < slot) {
+						current.minDuration = cut;
+						series.push(sequenceAt(insert, current.start + cut, slot - cut));
+					}
+					insert = undefined;
+				}
 				break;
 			}
 		}
@@ -168,6 +267,7 @@ export function buildRenderLayout(
 
 	return {
 		...config,
+		...(story && { storyPacing: true }),
 		series,
 		sequences,
 		totalDurationSec,

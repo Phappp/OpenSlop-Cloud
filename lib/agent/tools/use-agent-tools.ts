@@ -40,6 +40,8 @@ import { elementResult, resultView } from "../element-result";
 import { elementState } from "../element-state";
 import { PROJECT_SETTERS, type AgentToolContext } from "./context";
 import { executeToolCall } from "./registry";
+import { pacingFeedback, illustrationPlan } from "./pacing-feedback";
+import { sceneImageFeedback } from "./scene-image-feedback";
 
 export function useAgentTools() {
 	const editor = useSlateStatic();
@@ -53,7 +55,7 @@ export function useAgentTools() {
 	const captionMedia = useCaptionMedia();
 
 	return useCallback(
-		(call: { toolName: string; input: unknown }) => {
+		async (call: { toolName: string; input: unknown }) => {
 			const markScriptRead = () => {
 				lastRead.current = editor.children;
 			};
@@ -140,7 +142,28 @@ export function useAgentTools() {
 				viewMedia: async (item) => resultView(await uploadedResult(item)),
 				...pick(store.getState(), PROJECT_SETTERS),
 			};
-			return executeToolCall(call, ctx);
+			const result = await executeToolCall(call, ctx);
+			if (
+				result.ok &&
+				typeof result.output === "string" &&
+				(call.toolName === "write_script" || call.toolName === "edit_script")
+			) {
+				const { template, length } = ctx.readProject().scriptSettings;
+				const feedback = [
+					sceneImageFeedback(editor.children),
+					template === "last-signal"
+						? pacingFeedback(editor.children)
+						: illustrationPlan(
+								editor.children,
+								length,
+								(id) => queue.getElementSnapshot(id).result?.durationSec,
+							),
+				]
+					.filter(Boolean)
+					.join("\n");
+				if (feedback) result.output += "\n" + feedback;
+			}
+			return result;
 		},
 		[editor, store, account, queue, buildContext, projectId, captionMedia],
 	);

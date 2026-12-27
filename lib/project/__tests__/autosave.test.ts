@@ -84,6 +84,7 @@ describe("createAutosaver", () => {
 		expect(saveProject).toHaveBeenCalledWith(
 			projectId,
 			expect.objectContaining({ name: "Moon Rabbit", script: "<osml/>" }),
+			expect.any(Object),
 		);
 		expect(onSaved).toHaveBeenCalledTimes(1);
 	});
@@ -154,6 +155,7 @@ describe("createAutosaver", () => {
 		expect(saveProject).toHaveBeenCalledWith(
 			projectId,
 			expect.objectContaining({ generation }),
+			expect.any(Object),
 		);
 	});
 
@@ -168,6 +170,7 @@ describe("createAutosaver", () => {
 		expect(saveProject).toHaveBeenCalledWith(
 			projectId,
 			expect.objectContaining({ thumbnail_url: "https://cdn/a.png" }),
+			expect.any(Object),
 		);
 	});
 
@@ -234,6 +237,7 @@ describe("createAutosaver", () => {
 		expect(saveProject).toHaveBeenLastCalledWith(
 			projectId,
 			expect.objectContaining({ script: "live" }),
+			expect.any(Object),
 		);
 	});
 

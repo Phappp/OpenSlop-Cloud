@@ -353,6 +353,25 @@ describe("AssetBundle", () => {
 			).resolves.toBeNull();
 		});
 
+		it("treats Supabase Storage's local missing-object 400 as a cache miss", async () => {
+			const previous = process.env.OPENSLOP_RUNTIME_LOCAL_MODE;
+			process.env.OPENSLOP_RUNTIME_LOCAL_MODE = "1";
+			try {
+				vi.stubGlobal(
+					"fetch",
+					vi.fn().mockResolvedValue(new Response(null, { status: 400 })),
+				);
+
+				await expect(
+					AssetBundle.load("preview", "voice", "missing"),
+				).resolves.toBeNull();
+			} finally {
+				if (previous === undefined)
+					delete process.env.OPENSLOP_RUNTIME_LOCAL_MODE;
+				else process.env.OPENSLOP_RUNTIME_LOCAL_MODE = previous;
+			}
+		});
+
 		it("fails loudly when the store itself misbehaves", async () => {
 			vi.stubGlobal(
 				"fetch",

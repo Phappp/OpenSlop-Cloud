@@ -12,6 +12,7 @@ import { getContentElements } from "./scenes";
 import type { AssetElement, AssetType, CanvasElement } from "./types";
 
 export const REFERENCE_URLS_ATTR = "images";
+export const REFERENCE_NAMES_ATTR = "names";
 
 // Slate replaces the children array on every edit, so the array keys one revision.
 export const getAssets = memoize((nodes: readonly unknown[]): AssetElement[] =>
@@ -171,6 +172,41 @@ export const referenceUrls = (nodes: readonly unknown[]): string[] =>
 			REFERENCE_URLS_ATTR
 		],
 	) ?? [];
+
+const fallbackReferenceName = (index: number): string =>
+	`Reference ${index + 1}`;
+
+/**
+ * Human-readable names for project references. Newer projects persist names
+ * as JSON so commas and localized labels remain safe; older projects continue
+ * to use the numbered fallback.
+ */
+const parseReferenceNames = (value: unknown): string[] => {
+	if (typeof value !== "string" || !value.trim()) return [];
+	try {
+		const parsed = JSON.parse(value);
+		if (Array.isArray(parsed))
+			return parsed.filter((name): name is string => typeof name === "string");
+	} catch {
+		// A comma-separated value is accepted for hand-authored/legacy scripts.
+		return value
+			.split(",")
+			.map((name) => name.trim())
+			.filter(Boolean);
+	}
+	return [];
+};
+
+/** Names aligned to the currently configured project reference URLs. */
+export const referenceNames = (nodes: readonly unknown[]): string[] => {
+	const asset = findAsset(nodes, "asset_references");
+	const configured = parseReferenceNames(
+		asset?.generationAttributes?.[REFERENCE_NAMES_ATTR],
+	);
+	return referenceUrls(nodes).map(
+		(_, index) => configured[index]?.trim() || fallbackReferenceName(index),
+	);
+};
 
 export const voiceFrom = (voice?: AssetElement<"asset_voice">): Voice =>
 	VoiceSchema.parse(flatAttributes(voice ?? {}));

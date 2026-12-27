@@ -1,0 +1,34 @@
+{
+  "runId": "20261226T053341Z-afa02b8d",
+  "task": "One RTX3060 preview grounded sack",
+  "status": "completed",
+  "startedAt": "2026-12-26T05:33:41.011509Z",
+  "finishedAt": "2026-12-26T05:39:37.690054Z",
+  "selectedLessonIds": [
+    "scene-prompt-visible-subjects",
+    "vastai-comfy-connect-bound",
+    "vastai-comfyui-400-preflight",
+    "vastai-ssh-bootstrap-retry",
+    "vastai-worker-http-timeout",
+    "nox-identity-lock",
+    "vastai-bandwidth-dominates-cold-start",
+    "watchtower-reference-bundle-v1"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "tmp/vastai-calibration/nox-68059878/scene-1.png"
+  ],
+  "outcome": "One RTX 3060 68059878. Verified preview SHA256 ea3545480a2ee5dc79580b18f06f6d9f2389cf73ea3dfe6d9bb882f32d6b701a. One figure looking up, grounded sack, complete timber tower. Scene 2 script and PNG unchanged. Zero instances and volumes.",
+  "quality": {
+    "correctness": 5,
+    "quality": 4
+  },
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "Side profile rather than three-quarter view. Preview only."
+  ]
+}

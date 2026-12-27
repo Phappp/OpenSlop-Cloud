@@ -1,0 +1,41 @@
+{
+  "runId": "20261227T041901Z-69955a0e",
+  "task": "Review 30-day storyboard for immersion and viewer engagement",
+  "status": "partial",
+  "startedAt": "2026-12-27T04:19:01.952694Z",
+  "finishedAt": "2026-12-27T04:20:55.212179Z",
+  "selectedLessonIds": [
+    "nox-dry-run-reference-budget-v1",
+    "nox-identity-lock",
+    "nox-shot-continuity",
+    "scene-prompt-visible-subjects",
+    "story-production-manifest-v1",
+    "watchtower-reference-bundle-v1",
+    "flux-empty-insert-geometry",
+    "flux-reference-dry-run"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Read-only review; no production generation or GPU rental"
+  ],
+  "evidence": [
+    "tmp/watch-qc/rewrite-v4-review.md: full review and measurements",
+    "tmp/watch-qc/30-days-240-shot-draft.md: 240 scene source reviewed",
+    "tmp/watch-qc/rewrite-v4-dry-run.md: offline shot/reference dry run"
+  ],
+  "outcome": "Reviewed all 240 narration/visual rows for hook, immersion, escalation, continuity and duration. The arc is engaging and second-person narration is appropriate, but the current 3,023-word narration estimates to 20.2-25.2 minutes, so it misses the 10-15 minute target. Wrote a review report with a bounded revision path; no project script or generated assets were changed.",
+  "quality": {
+    "correctness": 5,
+    "stability": 4,
+    "quality": 4,
+    "efficiency": 3,
+    "reusability": 5
+  },
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "Narration must be shortened and the premise/cold open strengthened before live generation."
+  ]
+}

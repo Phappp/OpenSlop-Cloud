@@ -85,6 +85,7 @@ export function AssetStripReferences() {
 			<ReferenceAssetTile
 				url={url}
 				index={index}
+				name={references.names[index]}
 				onRemove={() => references.remove(index)}
 			/>
 		</li>

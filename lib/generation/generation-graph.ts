@@ -10,6 +10,7 @@ import {
 	type CanvasElement,
 } from "@/lib/canvas/types";
 import type { ConnectorPlugin } from "@/lib/connectors/types";
+import { sameModel } from "@/lib/connectors/models";
 import { getPromptText } from "./inputs";
 import type { BuildContext, GenerationNode, NodeId } from "./graph";
 
@@ -37,10 +38,15 @@ export const pluginRecords = <K extends keyof Declared>(
 	return pickBy(Object.assign({}, ...records));
 };
 
-/** `job` is not compared: it is how a node runs, not what it reads. */
+/**
+ * A provider/model change changes the route and worker that run the node, even
+ * when the prompt and dependencies stay the same.
+ */
 const isUnchanged = (before: GenerationNode, after: GenerationNode) =>
 	shallow(before.dependsOn, after.dependsOn) &&
-	isEqual(before.inputs, after.inputs);
+	isEqual(before.inputs, after.inputs) &&
+	before.job.connectorType === after.job.connectorType &&
+	sameModel(before.job.model, after.job.model);
 
 export class GenerationGraph {
 	private readonly nodes = new Map<NodeId, GenerationNode>();
@@ -68,7 +74,12 @@ export class GenerationGraph {
 
 		try {
 			const { registry, canvas } = this.ctx;
-			const connector = resolveElementConnector(element, registry, canvas);
+			const connector = resolveElementConnector(
+				element,
+				registry,
+				canvas,
+				this.ctx.defaultModels,
+			);
 			const plugins = connector.config.plugins ?? [];
 			return this.intern({
 				id,

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { isGenerationActive } from "@/lib/generation/snapshots";
 import { AudioPlayer } from "../audio-player";
 import { useElementGeneration } from "../element-generation-context";
@@ -22,6 +21,16 @@ import {
 	PreviewChrome,
 	ResultOverlay,
 } from "./overlays";
+
+// The placeholder is rendered on the server and hydrated in the browser.
+// Deterministic peaks keep the generated data-URL mask identical on both
+// sides while still giving the empty audio card a varied waveform shape.
+const PLACEHOLDER_AUDIO_MASK = soundwaveMaskStyle(
+	Array.from(
+		{ length: AUDIO_SAMPLE_COUNT },
+		(_, index) => 20 + ((index * 47 + (index % 7) * 11) % 81),
+	),
+);
 
 export function AudioResult({
 	src,
@@ -56,19 +65,13 @@ export function AudioPlaceholder({
 	topRight,
 	...props
 }: PlaceholderProps & PreviewOverlays) {
-	const [mask] = useState(() =>
-		soundwaveMaskStyle(
-			Array.from({ length: AUDIO_SAMPLE_COUNT }, () => 20 + Math.random() * 80),
-		),
-	);
-
 	return (
 		<div
 			className="group relative h-16 w-full overflow-hidden rounded-lg border border-border bg-muted"
 			style={{ "--cancel-offset": "calc(50% - 0.75rem)" }}
 		>
 			<div className="absolute inset-0 blur-[6px]" aria-hidden="true">
-				<div className="absolute inset-0" style={mask}>
+				<div className="absolute inset-0" style={PLACEHOLDER_AUDIO_MASK}>
 					<PlaceholderBallsLoader generating={props.status === "generating"} />
 				</div>
 			</div>

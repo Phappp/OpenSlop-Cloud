@@ -103,6 +103,11 @@ describe("listModels", () => {
 			row({ provider: "openslop", model: "Grok Imagine 2.0" }),
 			row({ provider: "openslop", model: "GPT Image 2.6 Sunburst" }),
 			row({ provider: "codex", model: "Codex ImageGen" }),
+			row({
+				provider: "ezmaker-ui",
+				model: "EzMaker Image-to-Image (UI)",
+			}),
+			row({ provider: "vastai", model: "FLUX.2 Klein 4B Distilled" }),
 			row({ provider: "runware", model: "Muse Image" }),
 			row(SEEDREAM),
 			row({ provider: "runware", model: "Grok Imagine 2.0" }),

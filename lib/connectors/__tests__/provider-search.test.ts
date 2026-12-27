@@ -16,11 +16,15 @@ describe("searchProviders", () => {
 		expect(names("")).toEqual([
 			"openslop",
 			"codex",
+			"ezmaker-ui",
+			"claude-local",
 			"anthropic",
 			"runware",
 			"cartesia",
 			"elevenlabs",
 			"moss",
+			"omnivoice",
+			"vastai",
 		]);
 	});
 
@@ -38,6 +42,14 @@ describe("searchProviders", () => {
 	it("says which models matched, so a row can explain itself", () => {
 		expect(searchProviders("claude", all)).toEqual([
 			{ provider: "openslop", models: ["Claude Opus 5.5", "Claude Opus 5"] },
+			{
+				provider: "claude-local",
+				models: [
+					"Claude Code Local · Sonnet",
+					"Claude Code Local · Opus",
+					"Claude Code Local · Haiku",
+				],
+			},
 			{
 				provider: "anthropic",
 				models: [
@@ -62,6 +74,7 @@ describe("searchProviders", () => {
 			"openslop",
 			"cartesia",
 			"moss",
+			"omnivoice",
 		]);
 	});
 

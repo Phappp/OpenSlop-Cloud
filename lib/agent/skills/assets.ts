@@ -12,13 +12,14 @@ export const assets = {
 		- asset_avatar: how a character looks. Its text is an image prompt for the character's picture.
 		- asset_location: a place that shows up more than once. Its text is an image prompt of the empty place.
 		- asset_prop: an object that shows up more than once. Its text is an image prompt of the object on its own.
-		- asset_voice: how someone sounds. Describe the voice by its traits. Only reuse a pickedVoiceId you saw on the canvas. Always set its language to the language of its lines. A narrator is just a voice with no avatar.
+		- asset_voice: how someone sounds. Use only the single user-selected registered OmniVoice PyTorch clone for the entire project. Never select a voice, design one, or substitute another. If missing, ask for a clone before speech generation. Always set its language to the language of its lines. A narrator is just a voice with no avatar.
 		- asset_style: the art style, added to every image and video prompt. Describe the medium, linework, colors and lighting, never a place, subject or time of day.
 		- asset_references: images, usually the user's uploads, sent as reference images with every visual.
 		- asset_media_<type>: drafts from the user's Media panel. Ignore them for now.
 
 		## Before a new script
-		Add the assets a script needs before writing it: an asset_voice for everyone who speaks (even only inside videos), an asset_avatar for every character on screen, an asset_location or asset_prop for every place or object in more than one visual, and an art style. Keep any asset the user already set.
+		Record a scale bible in each persistent asset body under its exact name. Start a single line with "Scale:" followed by semicolon-separated ratios in a shared adult-height unit, ending with a period. For example Scale: height 1; head 0.28; arms 0.4; legs 0.48. For characters specify head fraction, limb lengths, build, silhouette, outfit and relative heights. For places record material, footprint, height, walls, openings, furniture, fixed landmarks and prop sizes. Carry these values into every relevant shot. Preserve the user's dimensions.
+ Add the assets a script needs before writing it: an asset_voice for everyone who speaks (even only inside videos), an asset_avatar for every character on screen, an asset_location or asset_prop for every place or object in more than one visual, and an art style. Keep any asset the user already set.
 
 		## From uploads
 		- An uploaded avatar image is what gets used, not its text. Look at it with view_result and update the text to match, unless it already does.

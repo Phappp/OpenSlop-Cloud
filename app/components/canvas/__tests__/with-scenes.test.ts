@@ -24,6 +24,16 @@ function setChildren(editor: Editor, children: Element[]) {
 }
 
 describe("withScenes", () => {
+	it("keeps a timed second image with its original scene and voice", () => {
+		const editor = makeEditor();
+		const insert = content("image", "i2");
+		insert.layoutAttributes = { cutAtWord: "7" };
+		setChildren(editor, [
+			scene([content("image", "i1"), insert, content("speech", "voice")], "s1"),
+		]);
+		expect(shape(editor)).toEqual([["image", "image", "speech"]]);
+		expect((editor.children[0] as Scene).id).toBe("s1");
+	});
 	describe("invariant A: wraps non-scene root elements", () => {
 		it("wraps a single foreground at root in a scene", () => {
 			const editor = makeEditor();

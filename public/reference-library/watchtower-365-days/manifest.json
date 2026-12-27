@@ -1,0 +1,42 @@
+{
+	"profile": "365-days-in-an-abandoned-watchtower",
+	"style": "simple-2d-stickman-storytelling",
+	"aspectRatio": "16:9",
+	"characterReference": "nox-single.png",
+	"optionalPoseReference": "nox-character-sheet.png",
+	"characterAngleReferences": {
+		"front": "/reference-library/nox/front.png",
+		"three-quarter": "/reference-library/nox/three-quarter.png",
+		"side": "/reference-library/nox/side.png",
+		"back": "/reference-library/nox/back.png",
+		"close-up": "/reference-library/nox/close-up.png",
+		"looking-up": "/reference-library/nox/looking-up.png"
+	},
+	"environmentReferences": [
+		"watchtower-exterior.png",
+		"watchtower-interior.png",
+		"watchtower-overlook.png"
+	],
+	"identityConstraints": {
+		"character": "Nox v1",
+		"mustKeep": [
+			"round ivory face",
+			"small black oval eyes",
+			"expressive black eyebrows",
+			"short messy black hair",
+			"thin stick limbs",
+			"dark charcoal body",
+			"oversized black shoes"
+		],
+		"mustAvoid": [
+			"hat",
+			"scarf",
+			"bag",
+			"red phone",
+			"logos",
+			"watermarks",
+			"extra protagonist"
+		]
+	},
+	"usage": "Use the character sheet for identity. Select one environment reference per scene; do not use all references as character references."
+}

@@ -15,5 +15,9 @@ export function createRequiredContext<T>(name: string) {
 		return value;
 	}
 
-	return [Context, useRequiredContext] as const;
+	function useOptionalContext(): T | undefined {
+		return use(Context);
+	}
+
+	return [Context, useRequiredContext, useOptionalContext] as const;
 }

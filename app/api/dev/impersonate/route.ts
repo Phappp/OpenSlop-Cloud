@@ -40,10 +40,14 @@ const impersonate = createPublicQueryRouteHandler({
 	},
 });
 
-// Signs the caller in as an existing user with no email delivery, against
-// whichever Supabase project the environment points at — production included.
+// Signs the caller in as an existing user with no email delivery. A production
+// bundle is allowed to use this only when it is explicitly running the local
+// Supabase runtime; hosted production remains closed.
 export async function GET(request: NextRequest) {
-	if (process.env.NODE_ENV === "production")
+	if (
+		process.env.NODE_ENV === "production" &&
+		process.env.OPENSLOP_RUNTIME_LOCAL_MODE !== "1"
+	)
 		return new NextResponse(null, { status: 404 });
 
 	return impersonate(request);

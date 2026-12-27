@@ -7,7 +7,10 @@ import { loadCaptionFonts } from "@/lib/captions/caption-fonts";
 import { toastError } from "@/lib/toast-error";
 import { CaptionFontLibrary } from "../caption-fonts";
 
-vi.mock("@/lib/captions/caption-fonts", () => ({ loadCaptionFonts: vi.fn() }));
+vi.mock("@/lib/captions/caption-fonts", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/lib/captions/caption-fonts")>()),
+	loadCaptionFonts: vi.fn(),
+}));
 vi.mock("@/lib/toast-error", () => ({ toastError: vi.fn() }));
 
 const container = document.body.appendChild(document.createElement("div"));

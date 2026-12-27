@@ -35,6 +35,15 @@ const eslintConfig = defineConfig([
 		"next-env.d.ts",
 		// Remotion bundle output
 		".remotion/**",
+		// Local runtimes, dependency trees and generated artifacts are not
+		// application source. Keep these out without ignoring app/lib code.
+		".venv-omnivoice/**",
+		".venv/**",
+		"venv/**",
+		"node_modules/**",
+		"dist/**",
+		"coverage/**",
+		"tmp/**",
 	]),
 	{ rules: restrictImports() },
 	{

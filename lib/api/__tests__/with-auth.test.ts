@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { logger } from "../logger";
 import { MissingProviderKeyError } from "../provider-keys";
-import { withErrorEnvelope } from "../with-auth";
+import { withErrorEnvelope, withHostedBalance } from "../with-auth";
 
 vi.mock("next/headers", () => ({
 	headers: async () => new Headers({ "x-vercel-id": "iad1::abc-123" }),
@@ -20,6 +20,22 @@ vi.mock("../provider-keys", () => ({
 }));
 
 describe("unexpected route errors", () => {
+	it("does not apply hosted balance gating in local mode", async () => {
+		const previous = process.env.NEXT_PUBLIC_OPENSLOP_LOCAL;
+		process.env.NEXT_PUBLIC_OPENSLOP_LOCAL = "1";
+		try {
+			const response = await withHostedBalance("Image generation", async () =>
+				Response.json({ ok: true }),
+			);
+
+			expect(response.status).toBe(200);
+			expect(await response.json()).toEqual({ ok: true });
+		} finally {
+			if (previous === undefined) delete process.env.NEXT_PUBLIC_OPENSLOP_LOCAL;
+			else process.env.NEXT_PUBLIC_OPENSLOP_LOCAL = previous;
+		}
+	});
+
 	it("returns an actionable 503 when local Supabase cannot be reached", async () => {
 		const previous = process.env.NEXT_PUBLIC_OPENSLOP_LOCAL;
 		process.env.NEXT_PUBLIC_OPENSLOP_LOCAL = "1";

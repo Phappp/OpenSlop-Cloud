@@ -1,5 +1,6 @@
 import type { Descendant } from "slate";
 import { isScene } from "@/lib/canvas/scenes";
+import { getPromptText } from "@/lib/generation/inputs";
 import type { TransitionType } from "./transitions";
 import { layoutAttributeSignature } from "../canvas/element-attributes";
 
@@ -7,13 +8,15 @@ import { layoutAttributeSignature } from "../canvas/element-attributes";
 export function getLayoutKey(
 	nodes: Descendant[],
 	transitionType: TransitionType,
+	includePrompt = false,
 ): string {
 	const elementsKey = nodes
 		.filter(isScene)
 		.flatMap((scene) =>
 			scene.children.map(
 				(element) =>
-					`${scene.id}:${element.id}:${element.type}:${layoutAttributeSignature(element)}`,
+					`${scene.id}:${element.id}:${element.type}:${layoutAttributeSignature(element)}` +
+					(includePrompt ? ":" + getPromptText(element) : ""),
 			),
 		)
 		.join("|");

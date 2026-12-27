@@ -1,4 +1,3 @@
-import { useState } from "react";
 import loaderStyles from "./placeholder-balls.module.css";
 
 interface PlaceholderBall {
@@ -23,15 +22,12 @@ const PLACEHOLDER_BALLS: PlaceholderBall[] = [
 	{ color: "#5eaebf", size: "16px", duration: "6.3s", x: "85px", y: "-180px" },
 ];
 
-function useStaticRotations() {
-	const [rotations] = useState(() =>
-		PLACEHOLDER_BALLS.map(() => Math.floor(Math.random() * 360)),
-	);
-	return rotations;
-}
+// Keep the initial server HTML and the first client render identical. These
+// used to be generated with Math.random() in a state initializer, which made
+// the placeholder's inline CSS differ during hydration.
+const STATIC_ROTATIONS = [29, 166, 303, 80, 217, 354, 131, 268, 45, 182, 319];
 
 function PlaceholderBalls({ generating }: { generating: boolean }) {
-	const staticRotations = useStaticRotations();
 	return PLACEHOLDER_BALLS.map((ball, i) => (
 		<span
 			key={i}
@@ -47,7 +43,7 @@ function PlaceholderBalls({ generating }: { generating: boolean }) {
 				"--x": ball.x,
 				"--y": ball.y,
 				...(!generating && {
-					"--rotation": `${staticRotations[i]}deg`,
+					"--rotation": `${STATIC_ROTATIONS[i]}deg`,
 				}),
 			}}
 		/>

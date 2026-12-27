@@ -1,5 +1,6 @@
 "use client";
 
+import { InsertCue } from "./speech-cue";
 import { useState, type ReactNode } from "react";
 import { Editor, Transforms } from "slate";
 import { ReactEditor, useSlateStatic } from "slate-react";
@@ -43,6 +44,7 @@ export function ElementInput({
 				LOOKS[look],
 			)}
 		>
+			{!locked && element.type === "speech" && <InsertCue element={element} />}
 			{getElementText(element) === ZERO_WIDTH_SPACE && (
 				<div className="pointer-events-none absolute top-2.5 inset-s-3 text-start text-label text-muted-foreground select-none">
 					{ELEMENT_CONFIGS[element.type].placeholder}

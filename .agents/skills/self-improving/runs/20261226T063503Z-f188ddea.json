@@ -1,0 +1,42 @@
+{
+  "runId": "20261226T063503Z-f188ddea",
+  "task": "Show Rice Sack reference in scene 1",
+  "status": "completed",
+  "startedAt": "2026-12-26T06:35:03.865635Z",
+  "finishedAt": "2026-12-26T06:45:11.219767Z",
+  "selectedLessonIds": [
+    "flux-reference-dry-run",
+    "nox-identity-lock",
+    "nox-shot-continuity",
+    "scene-prompt-visible-subjects",
+    "tile-action-hover-pointer-fallback-v1",
+    "vastai-bandwidth-dominates-cold-start",
+    "vastai-comfyui-400-preflight",
+    "watchtower-reference-bundle-v1"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Tag the project prompt with {{Rice Sack}} and resolve tagged props/locations through the shared characterAssets visual reference path."
+  ],
+  "evidence": [
+    "{\"type\":\"test\",\"path\":\"lib/connectors/__tests__/nox-dry.test.ts\",\"note\":\"Focused connector and Vast tests passed 38/38; TypeScript, ESLint and production build passed.\"}",
+    "{\"type\":\"ui\",\"path\":\"http://localhost:3000/projects/7a9a472f-06af-4ea3-afdb-a5c21d1cffe4\",\"note\":\"After reload, Scene 1 shows Rice Sack as a named token with Edit Rice Sack action.\"}"
+  ],
+  "outcome": "Scene 1 now exposes Rice Sack as a named visual asset and the FLUX reference resolver includes it; no GPU rental was used.",
+  "quality": {
+    "correctness": 5,
+    "reproducibility": 5,
+    "safety": 5,
+    "efficiency": 4,
+    "maintainability": 5
+  },
+  "newKnowledgeIds": [
+    "named-prop-reference-visible"
+  ],
+  "unresolvedIssues": [
+    "Live FLUX generation was not run because the user requested offline verification and no GPU rental."
+  ]
+}

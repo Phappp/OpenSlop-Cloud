@@ -1,0 +1,22 @@
+{
+  "runId": "20261226T150406Z-28254491",
+  "task": "Match winter views",
+  "status": "completed",
+  "startedAt": "2026-12-26T15:04:06.311733Z",
+  "finishedAt": "2026-12-26T15:16:20.622346Z",
+  "selectedLessonIds": [],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "tmp/winter/final.json and tmp/wfinal.log"
+  ],
+  "outcome": "Replaced all missing winter references. Oblique room corrected to remove mirrored shelf. 150 matching tag sets and 296 slots.",
+  "quality": {},
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "No paid inference or visual output acceptance"
+  ]
+}

@@ -1,9 +1,11 @@
 import { celebrityDeath } from "./data/celebrity-death";
+import { lastSignal } from "./data/last-signal";
 import { financeTips } from "./data/finance-tips";
 import { povFinancialLifestyle } from "./data/pov-financial-lifestyle";
 import { povLife } from "./data/pov-life";
 import { sleepStory } from "./data/sleep-story";
 import { stickExplainer } from "./data/stick-explainer";
+import { noxSimpleStory } from "./data/nox-simple-story";
 import { trueCrime } from "./data/true-crime";
 import { z } from "zod";
 import { BLOB_BASE_URL } from "@/lib/blob";
@@ -14,6 +16,14 @@ const text = z.string().min(1);
 const templateAsset = text.transform(
 	(name) => `${BLOB_BASE_URL}/assets/upload/template/${name}`,
 );
+const localAsset = z
+	.string()
+	.regex(/^\/(?:last-signal\/([1-4]\.png)|character-library\/[^/]+)$/);
+const imageAsset = z.union([
+	localAsset,
+	z.literal("/reference-library/watchtower-365-days/nox-single.png"),
+	templateAsset,
+]);
 const voice = VoiceSchema.extend({
 	gender: VoiceSchema.shape.gender.unwrap(),
 	age: VoiceSchema.shape.age.unwrap(),
@@ -39,16 +49,16 @@ export const TemplateSchema = z.strictObject({
 		description: text,
 		thumbnail: templateAsset.optional(),
 	}),
-	referenceImages: z.array(templateAsset),
+	referenceImages: z.array(imageAsset),
 	characters: z.record(
 		text,
 		voice.extend({
 			appearance: text.optional(),
-			avatar: templateAsset.optional(),
+			avatar: imageAsset.optional(),
 		}),
 	),
 	showcase: z.strictObject({
-		image: templateAsset,
+		image: z.union([z.literal("/last-signal.svg"), imageAsset]),
 		title: text,
 		description: text,
 		examplePrompt: text,
@@ -61,6 +71,8 @@ export type Template = z.infer<typeof TemplateSchema>;
 export const TEMPLATES = z
 	.array(TemplateSchema)
 	.parse([
+		lastSignal,
+		noxSimpleStory,
 		povLife,
 		sleepStory,
 		financeTips,

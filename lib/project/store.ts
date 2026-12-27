@@ -19,6 +19,10 @@ import {
 	type ScriptSettings,
 } from "./types";
 import { VideoSettingsSchema, type VideoSettings } from "./video-settings";
+import {
+	V2EngineSettingsSchema,
+	type V2EngineSettings,
+} from "@/lib/cinematic-v2/config";
 
 /** Everything else the project holds is on the canvas. Parsing fills every default. */
 export const ProjectDataSchema = z.object({
@@ -32,6 +36,8 @@ export const ProjectDataSchema = z.object({
 	/** The models this project pins per connector type, ahead of the account's. */
 	models: connectorModelsSchema.default({}),
 	media: z.array(MediaItemSchema).default([]),
+	/** Optional so projects saved before V2 keep their original JSON shape and legacy behavior. */
+	engineSettings: V2EngineSettingsSchema.optional(),
 });
 
 export type ProjectData = z.infer<typeof ProjectDataSchema>;
@@ -41,6 +47,7 @@ export type ProjectContext = ProjectData & {
 	updateVideoSettings: (partial: DeepPartial<VideoSettings>) => void;
 	updateScriptSettings: (settings: Partial<ScriptSettings>) => void;
 	updateModels: (models: ConnectorModels) => void;
+	updateEngineSettings: (settings: Partial<V2EngineSettings>) => void;
 	addMedia: (uploads: NewMedia[]) => void;
 	setMediaCaptions: (url: string, captions: Caption[] | undefined) => void;
 	removeMedia: (name: string) => void;
@@ -72,6 +79,13 @@ export function createProjectStore(
 			updateModels: (models) =>
 				set((state) => {
 					Object.assign(state.models, models);
+				}),
+			updateEngineSettings: (settings) =>
+				set((state) => {
+					state.engineSettings = V2EngineSettingsSchema.parse({
+						...(state.engineSettings ?? {}),
+						...settings,
+					});
 				}),
 			addMedia: (uploads) =>
 				set((state) => {

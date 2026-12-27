@@ -15,8 +15,10 @@ export const THIRD_PARTY_API_PREFIX = "/api/third-party";
 export const LOCAL_API_PREFIX = "/api/codex";
 
 export const apiPrefixFor = (provider: Provider): string =>
-	isByokProvider(provider)
-		? THIRD_PARTY_API_PREFIX
-		: isLocalProvider(provider)
-			? LOCAL_API_PREFIX
-			: OPENSLOP_API_PREFIX;
+	provider === "claude-local"
+		? "/api/claude-local"
+		: isByokProvider(provider)
+			? THIRD_PARTY_API_PREFIX
+			: isLocalProvider(provider)
+				? LOCAL_API_PREFIX
+				: OPENSLOP_API_PREFIX;

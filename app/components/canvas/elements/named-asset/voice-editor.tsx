@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useSlateStatic } from "slate-react";
 import { voiceFrom } from "@/lib/canvas/assets";
+import { flatAttributes } from "@/lib/canvas/element-attributes";
 import { elementSchema } from "@/lib/canvas/element-connector";
 import type { AssetElement } from "@/lib/canvas/types";
 import { resolveModel } from "@/lib/connectors/models";
+import { useOptionalProject } from "@/lib/project/use-project";
 import { mergeAttrs } from "@/lib/canvas/editor-ops";
 import {
 	ElementGenerationProvider,
@@ -28,11 +30,28 @@ export function VoiceEditor({ element }: VoiceProps) {
 function VoiceFields({ element }: VoiceProps) {
 	const editor = useSlateStatic();
 	const { result } = useElementGeneration();
+	const updateScriptSettings = useOptionalProject(
+		(state) => state.updateScriptSettings,
+		undefined,
+	);
 	const voice = useMemo(() => voiceFrom(element), [element]);
+	const assetName = flatAttributes(element).name;
 	const { gender, age, pitch, accent, language, description } = voice;
 	const filters = useMemo(
 		() => ({ gender, age, pitch, accent, language, description }),
 		[gender, age, pitch, accent, language, description],
+	);
+	const onAttributeChange = useCallback(
+		(key: string, next: string | undefined) => {
+			if (
+				assetName === "Narrator" &&
+				key === "language" &&
+				(next === "en" || next === "vi")
+			) {
+				updateScriptSettings?.({ language: next });
+			}
+		},
+		[assetName, updateScriptSettings],
 	);
 
 	return (
@@ -43,7 +62,15 @@ function VoiceFields({ element }: VoiceProps) {
 			<AttributeFields
 				element={element}
 				defs={elementSchema(element).settingsDefs}
+				onAttributeChange={onAttributeChange}
 			/>
+			{voice.provider !== "omnivoice" ||
+			!voice.pickedVoiceId?.endsWith("-clone") ? (
+				<p role="status" className="text-xs">
+					Chỉ dùng một giọng clone cho toàn dự án. Chọn OmniVoice PyTorch và
+					giọng clone khớp ngôn ngữ.
+				</p>
+			) : null}
 			<VoicePicker
 				filters={filters}
 				model={resolveModel("voice", voice)}

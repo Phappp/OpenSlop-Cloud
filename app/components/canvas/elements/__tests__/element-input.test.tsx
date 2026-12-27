@@ -7,6 +7,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { content } from "@/app/components/canvas/__tests__/fixtures";
 import { click, mountOnCanvas } from "@/app/components/canvas/__tests__/_mount";
 import type { AssetResult } from "@/lib/connectors/types";
+import { act } from "react";
+import { decorateSpeech, SpeechLeaf } from "../speech-cue";
 import { ElementPrompt } from "../element-input";
 
 let result: AssetResult | null = null;
@@ -44,7 +46,11 @@ function show(shown: AssetResult | null) {
 	);
 	return canvas.render(
 		<TooltipProvider>
-			<Editable renderElement={renderElement} />
+			<Editable
+				decorate={decorateSpeech}
+				renderLeaf={SpeechLeaf}
+				renderElement={renderElement}
+			/>
 		</TooltipProvider>,
 	);
 }
@@ -105,4 +111,42 @@ describe("ElementPrompt", () => {
 		expect(lockedPrompt()).not.toBeNull();
 		expect(unlockButton()).toBeDefined();
 	});
+});
+
+it("inserts, replaces and removes an inline voice cue", async () => {
+	canvas = mountOnCanvas([content("speech", "s", "Bạn chờ.")]);
+	await show(null);
+	const choose = async (index: number, value: string) => {
+		const picker = document.querySelectorAll("select")[index];
+		await act(async () => {
+			picker.value = value;
+			picker.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+	};
+	expect(document.querySelector("select")).toBeNull();
+	await act(async () => {
+		canvas.editor.select({
+			anchor: { path: [0, 0], offset: 7 },
+			focus: { path: [0, 0], offset: 4 },
+		});
+	});
+	await choose(0, "[sigh]");
+	expect(canvas.editor.string([0])).toBe("Bạn [sigh][chờ].");
+	expect(canvas.editor.string([0])).toContain("[sigh]");
+	await choose(0, "[question-oh]");
+	expect(canvas.editor.string([0])).toContain("[question-oh]");
+	await choose(0, "remove");
+	expect(canvas.editor.string([0]).trim()).toBe("Bạn chờ.");
+});
+it("colors each cue separately and stops the highlighted phrase at the sentence boundary", () => {
+	const line = "[sigh] Bạn chờ. Trời tối. [surprise-oh] Ai đó?";
+	const ranges = decorateSpeech([content("speech", "s", line), [0]]);
+	const phrases = ranges.filter((r) => "spokenCue" in r);
+	expect(
+		phrases.map((r) => line.slice(r.anchor.offset, r.focus.offset).trim()),
+	).toEqual(["Bạn chờ.", "Ai đó?"]);
+	expect(phrases[0].color).not.toBe(phrases[1].color);
+	expect(decorateSpeech([content("speech", "a", "Trời tối."), [0]])).toEqual(
+		[],
+	);
 });

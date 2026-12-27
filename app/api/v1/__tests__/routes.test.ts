@@ -689,7 +689,7 @@ describe("API routes", () => {
 	});
 
 	describe("GET /api/v1/tts/voices", () => {
-		it("returns voices list", async () => {
+		it("hides hosted voices", async () => {
 			const { GET } = await import("@/app/api/v1/tts/voices/route");
 			mockTTSSearch.mockResolvedValue([
 				{ id: "v1", name: "Voice 1", language: "en" },
@@ -704,8 +704,8 @@ describe("API routes", () => {
 			const json = await res.json();
 
 			expect(res.status).toBe(200);
-			expect(json.voices).toHaveLength(1);
-			expect(json.voices[0].name).toBe("Voice 1");
+			expect(json.voices).toEqual([]);
+			expect(mockTTSSearch).not.toHaveBeenCalled();
 		});
 
 		// The search names its model like a generation does, so the route knows whose key to read.
@@ -717,7 +717,7 @@ describe("API routes", () => {
 			expect(mockTTSSearch).not.toHaveBeenCalled();
 		});
 
-		it("returns 500 on error", async () => {
+		it("never contacts a hosted provider even if it is down", async () => {
 			const { GET } = await import("@/app/api/v1/tts/voices/route");
 			mockTTSSearch.mockRejectedValue(new Error("api down"));
 
@@ -727,7 +727,8 @@ describe("API routes", () => {
 				"GET",
 			);
 			const res = await GET(req);
-			expect(res.status).toBe(500);
+			expect(res.status).toBe(200);
+			expect(mockTTSSearch).not.toHaveBeenCalled();
 		});
 	});
 });

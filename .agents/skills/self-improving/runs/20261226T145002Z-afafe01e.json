@@ -1,0 +1,22 @@
+{
+  "runId": "20261226T145002Z-afafe01e",
+  "task": "30 day winter",
+  "status": "partial",
+  "startedAt": "2026-12-26T14:50:02.625080Z",
+  "finishedAt": "2026-12-26T15:00:57.299634Z",
+  "selectedLessonIds": [],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "tmp/winter/audit.json, tmp/winter/dbcheck.log"
+  ],
+  "outcome": "150 winter prompts and timing, updated narration and three pinned references",
+  "quality": {},
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "ImageGen quota. Resume tmp/winter/pending.json. Room text only, side angles pending."
+  ]
+}

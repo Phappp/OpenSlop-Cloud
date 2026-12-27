@@ -7,6 +7,7 @@ import { HostedVoicePreviewSchema } from "@/lib/connectors/types";
 import { MEDIA_RESOLUTIONS } from "@/lib/project/aspect-ratio";
 import { AssetBundle } from "./asset-bundle";
 import { parseImageSource } from "./image-source";
+import { isLocalMode } from "../local-mode";
 
 export const byokProviderField = z.enum(BYOK_PROVIDERS);
 export const localProviderField = z.enum(LOCAL_PROVIDERS);
@@ -45,11 +46,18 @@ export const optionalResolution = {
 	resolution: z.enum(MEDIA_RESOLUTIONS).optional(),
 } as const;
 
-export const referenceImageUrlOrDataUri = z
-	.string()
-	.refine((value) => parseImageSource(value) !== null, {
+export const referenceImageUrlOrDataUri = z.string().refine(
+	(value) =>
+		parseImageSource(value) !== null ||
+		// Local runtime results can be represented by the same-origin asset
+		// path while the browser is bootstrapping its object-store URL. Local
+		// providers may consume only local
+		// project data, so rejecting the job here is unnecessary.
+		(isLocalMode() && /^\/assets\/(?:image|upload)\//.test(value)),
+	{
 		error: "An image must be a data URI or an HTTP(S) URL",
-	});
+	},
+);
 
 export const optionalReferenceImages = {
 	referenceImages: z.array(referenceImageUrlOrDataUri).optional(),
@@ -69,6 +77,8 @@ export const storedUrl = (noun: string) =>
 
 /** A character in the shot: the avatar it looks like and the voice it speaks in. */
 export const CharacterSchema = z.object({
+	assetId: z.string().min(1).optional(),
+	role: z.enum(["identity", "environment", "prop"]).optional(),
 	name: z.string().min(1, { error: "A character must be named" }),
 	avatarUrl: referenceImageUrlOrDataUri.optional(),
 	voice: HostedVoicePreviewSchema.extend({

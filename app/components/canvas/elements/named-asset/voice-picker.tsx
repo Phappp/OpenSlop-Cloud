@@ -26,7 +26,7 @@ import { toastError } from "@/lib/toast-error";
 import { cn } from "@/lib/utils";
 import { FieldHeader, FieldLabel } from "./fields";
 
-function PreviewPlayButton({ load }: { load: () => Promise<string> }) {
+export function PreviewPlayButton({ load }: { load: () => Promise<string> }) {
 	const audioRef = useRef<HTMLAudioElement>(null);
 	const [playing, setPlaying] = useState(false);
 	const [loading, startLoading] = useTransition();

@@ -42,9 +42,20 @@ const splitExtraForeground: SceneRule = (editor, [node, path]) => {
 	if (!isScene(node)) return false;
 	const firstForeground = node.children.findIndex(isForeground);
 	if (firstForeground === -1) return false;
-	const secondForeground = node.children.findIndex(
-		(child, index) => index > firstForeground && isForeground(child),
-	);
+	// A timed insert shares the first still's narration and scene identity.
+	const secondForeground = node.children.findIndex((child, index) => {
+		if (index <= firstForeground || !isForeground(child)) return false;
+		const word = Number(child.layoutAttributes?.cutAtWord);
+		return !(
+			index === 1 &&
+			firstForeground === 0 &&
+			node.children[0].type === "image" &&
+			child.type === "image" &&
+			node.children[2]?.type === "speech" &&
+			Number.isInteger(word) &&
+			word > 1
+		);
+	});
 	if (secondForeground === -1) return false;
 	Transforms.splitNodes(editor, {
 		at: [...path, secondForeground],

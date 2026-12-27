@@ -8,6 +8,7 @@ import {
 import type { ElementSnapshot } from "@/lib/generation/snapshots";
 import { splitAttributes } from "@/lib/canvas/element-attributes";
 import { toCaption } from "@/lib/captions/word-captions";
+import { AssetResultSchema } from "@/lib/connectors/types";
 
 function makeElement(
 	id: string,
@@ -49,6 +50,27 @@ function makeSnapshot(
 }
 
 describe("resolveElements", () => {
+	it("keeps a reviewed still's camera framing without changing its source or voice", () => {
+		const framing = { zoom: 2.1, x: 0.01, y: 0.4 };
+		const snapshot = makeSnapshot();
+		const result = AssetResultSchema.parse({ ...snapshot.result, framing });
+		const [shot, speech] = resolveElements(
+			[wrap([makeElement("img", "image"), makeElement("voice", "speech")])],
+			() => ({ ...snapshot, result }),
+		);
+		expect(shot.url).toBe(snapshot.result?.imageUrl);
+		expect(shot.framing).toEqual(framing);
+		expect(speech.framing).toBeUndefined();
+		for (const bad of [{ zoom: 0.9 }, { zoom: 4 }, { x: -1 }, { y: 1.1 }]) {
+			expect(
+				AssetResultSchema.safeParse({
+					...result,
+					framing: { ...framing, ...bad },
+				}).success,
+			).toBe(false);
+		}
+	});
+
 	it("resolves elements with results", () => {
 		const elements = [
 			makeElement("img1", "image"),
@@ -155,6 +177,16 @@ describe("resolveElements", () => {
 	describe("captions", () => {
 		const heard = [toCaption("one", 0, 1), toCaption("two", 2, 3)];
 		const snapshots: Record<string, ElementSnapshot> = {
+			voice: makeSnapshot({
+				result: {
+					audioUrl: "https://example.com/a.wav",
+					durationSec: 3,
+					textTimestamps: [
+						toCaption("[sigh]", 0, 1),
+						toCaption("[question-oh] Ai?", 1, 2),
+					],
+				},
+			}),
 			vid: makeSnapshot({
 				result: {
 					videoUrl: "https://example.com/v.mp4",
@@ -170,6 +202,11 @@ describe("resolveElements", () => {
 		const resolveOne = (element: ContentElement) =>
 			resolveElements([wrap([element])], bySnapshot)[0];
 
+		it("removes voice tags without shifting caption timing", () => {
+			expect(resolveOne(makeElement("voice", "speech")).captions).toEqual([
+				toCaption("Ai?", 1, 2),
+			]);
+		});
 		it("captions an element with the words on its own result", () => {
 			expect(resolveOne(makeElement("vid", "video")).captions).toEqual(heard);
 		});

@@ -1,0 +1,24 @@
+{
+  "runId": "20261226T144153Z-b96e0638",
+  "task": "Watchtower continuity",
+  "status": "completed",
+  "startedAt": "2026-12-26T14:41:53.697066Z",
+  "finishedAt": "2026-12-26T14:45:22.957930Z",
+  "selectedLessonIds": [],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "283 tests including 150-scene dry run tmp/30-days-audit.json and production build"
+  ],
+  "outcome": "30-day watchtower, pinned locations and complete thumbnail framing. Offline checks only.",
+  "quality": {},
+  "newKnowledgeIds": [
+    "Named room and balcony with empty inherited overrides retain FLUX layout via pinned URL. Compare slot paths and non-tower hashes against prior audit."
+  ],
+  "unresolvedIssues": [
+    "Interactive browser unavailable, no GPU inference"
+  ]
+}

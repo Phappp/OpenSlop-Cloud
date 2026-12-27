@@ -37,6 +37,37 @@ describe("wordsAt", () => {
 });
 
 describe("groupIntoLines", () => {
+	it("keeps Vietnamese phrases together and preserves editing offsets", () => {
+		const sentence =
+			"Đêm thứ 29, ngọn tháp bên dưới chân bạn bắt đầu rung chuyển.";
+		const words = sentence
+			.split(" ")
+			.map((text, i) => toCaption(text, i * 0.3, (i + 1) * 0.3));
+		const lines = groupIntoLines(words, 1200, 2);
+		expect(lines.map(lineText)).toEqual([
+			"Đêm thứ 29,",
+			"ngọn tháp bên dưới chân bạn",
+			"bắt đầu rung chuyển.",
+		]);
+		expect(lines.map((l) => l.firstWordIndex)).toEqual([2, 5, 11]);
+		expect(lines.flatMap((l) => l.tokens.map((t) => t.fromMs))).toEqual(
+			words.map((w) => w.startMs),
+		);
+		expect(groupIntoLines(words, 0)).toHaveLength(words.length);
+	});
+
+	it("breaks at a spoken pause without punctuation", () => {
+		const words = "Bạn nhìn lên trời tuyết bắt đầu rơi"
+			.split(" ")
+			.map((text, i) => {
+				const start = i * 0.25 + (i >= 4 ? 0.55 : 0);
+				return toCaption(text, start, start + 0.25);
+			});
+		expect(groupIntoLines(words, 2400).map(lineText)).toEqual([
+			"Bạn nhìn lên trời",
+			"tuyết bắt đầu rơi",
+		]);
+	});
 	it("gathers words into a line until it has run the line length", () => {
 		expect(spans(groupIntoLines(timed, 1500))).toEqual([
 			["one", "two"],

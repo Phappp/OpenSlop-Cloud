@@ -109,7 +109,13 @@ export class HttpTTSGateway extends HttpAssetGateway<TTSGenerateParams> {
 		const { preview } = await apiJson(
 			`${this.route}/voices/preview`,
 			VoicePreviewResponseSchema,
-			{ params: { voiceId, ...this.config.model } },
+			{
+				params: {
+					voiceId,
+					projectId: this.config.projectId,
+					...this.config.model,
+				},
+			},
 		);
 		return preview;
 	}

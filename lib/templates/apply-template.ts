@@ -23,6 +23,10 @@ export function applyTemplate(
 	const { videoSettings, media } = project;
 	project.reset();
 	store.setState({ videoSettings, media });
+	if (template.id === "last-signal") {
+		project.updateVideoSettings({ transitionType: "none" });
+		project.updateScriptSettings({ format: "faceless", language: "en" });
+	}
 	project.updateScriptSettings({
 		template: template.id,
 		length: template.length,
@@ -35,7 +39,12 @@ export function applyTemplate(
 		setAsset(editor, "asset_style", undefined, {
 			text: template.style.description,
 		});
-		setReferenceImages(editor, template.referenceImages);
+		setReferenceImages(
+			editor,
+			template.referenceImages.map((url) =>
+				url.startsWith("/") ? new URL(url, window.location.origin).href : url,
+			),
+		);
 		for (const [name, { appearance, avatar: _, ...voice }] of characters) {
 			if (appearance)
 				setAsset(editor, "asset_avatar", name, { text: appearance });

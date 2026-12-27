@@ -58,7 +58,7 @@ export function createAutosaver({
 	const persist = async (input: SaveProjectInput) => {
 		if (isEqual(input, lastSaved)) return;
 		try {
-			await saveProject(projectId, input);
+			await saveProject(projectId, input, lastSaved.generation);
 			lastSaved = input;
 			onSaved();
 			projectSaved.notify(input);

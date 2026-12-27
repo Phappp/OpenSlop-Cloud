@@ -3,6 +3,7 @@ import { z } from "zod";
 import { BLOB_BASE_URL } from "../blob";
 import { isLocalMode } from "../local-mode";
 import { readRuntimeEnv } from "../runtime-env";
+import { loadRuntimeConfig } from "../runtime-config";
 import { putLocalObject, type ObjectBody } from "./local-storage";
 
 const httpError = (response: Response, label: string) =>
@@ -129,6 +130,19 @@ export class AssetBundle {
 		AssetBundle.baseUrlOverride = value;
 	}
 
+	/**
+	 * Browser-side generations need the runtime object-store URL before they
+	 * turn a completed bundle into a media URL. The app deliberately reads
+	 * public configuration at runtime, so a build without NEXT_PUBLIC_BLOB_URL
+	 * otherwise produces same-origin `/assets/...` paths that are not valid
+	 * reference URLs for the next generation job.
+	 */
+	static async ensureRuntimeBaseUrl(): Promise<void> {
+		if (typeof window === "undefined" || AssetBundle.baseUrlOverride) return;
+		const { blobBaseUrl } = await loadRuntimeConfig();
+		AssetBundle.baseUrlOverride = blobBaseUrl;
+	}
+
 	constructor(
 		readonly url: string,
 		readonly manifest: BundleContents,
@@ -174,6 +188,10 @@ export class AssetBundle {
 		const url = AssetBundle.buildUrl(type, provider, id);
 		const response = await fetch(`${url}/manifest.json`);
 		if (response.status === 404) return null;
+		// Supabase Storage responds with 400 for a public object that does not
+		// exist. Treat that like a cache miss only for local mode so a preview or
+		// generated asset can be ingested on its first request.
+		if (isLocalMode() && response.status === 400) return null;
 		if (!response.ok) throw httpError(response, "Failed to load asset bundle");
 		return {
 			id,

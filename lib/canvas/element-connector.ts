@@ -2,7 +2,7 @@ import { nameDef, OWN_MODEL_DEFS } from "@/lib/connectors/attributes/common";
 import { referenceImagesDef } from "@/lib/connectors/attributes/reference-images";
 import { AttributeSchema } from "@/lib/connectors/attributes/schema";
 import { resolveAttributeSchema } from "@/lib/connectors/factory";
-import { resolveModel } from "@/lib/connectors/models";
+import { resolveModel, type ConnectorModels } from "@/lib/connectors/models";
 import type { ConnectorRegistry } from "@/lib/connectors/registry";
 import { VOICE_ATTRIBUTES } from "@/lib/connectors/voice/attributes";
 import type {
@@ -10,7 +10,7 @@ import type {
 	ConnectorConfig,
 	ModelRef,
 } from "@/lib/connectors/types";
-import { REFERENCE_URLS_ATTR } from "./assets";
+import { REFERENCE_NAMES_ATTR, REFERENCE_URLS_ATTR } from "./assets";
 import { flatAttributes } from "./element-attributes";
 import {
 	connectorOf,
@@ -31,17 +31,20 @@ export function resolveElementConnector(
 	element: GeneratedElement,
 	registry: ConnectorRegistry,
 	canvas: CanvasElement[],
+	defaultModels: ConnectorModels = {},
 ): ElementConnector {
 	const type = connectorOf(element.type);
 	const config = registry[element.type];
 	const supplier = config.plugins?.find((plugin) => plugin.model);
+	const model = resolveModel(
+		type,
+		supplier?.model?.(element, canvas),
+		element.generationAttributes,
+		defaultModels[type],
+	);
 	return {
 		type,
-		model: resolveModel(
-			type,
-			supplier?.model?.(element, canvas),
-			element.generationAttributes,
-		),
+		model,
 		config,
 	};
 }
@@ -61,6 +64,11 @@ const OWN_ATTRIBUTES: Partial<Record<ElementType, AttributeSchema>> = {
 	asset_style: AttributeSchema.from([]),
 	asset_references: AttributeSchema.from([
 		{ ...referenceImagesDef, key: REFERENCE_URLS_ATTR, hidden: true },
+		{
+			key: REFERENCE_NAMES_ATTR,
+			label: "Reference names",
+			hidden: true,
+		},
 	]),
 } satisfies Record<ProjectAssetType, AttributeSchema>;
 

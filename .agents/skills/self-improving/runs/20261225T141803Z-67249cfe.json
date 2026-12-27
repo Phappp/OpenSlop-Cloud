@@ -1,0 +1,34 @@
+{
+  "runId": "20261225T141803Z-67249cfe",
+  "task": "Add narrator voice preview to asset tile",
+  "status": "completed",
+  "startedAt": "2026-12-25T14:18:03.784271Z",
+  "finishedAt": "2026-12-25T14:18:42.302367Z",
+  "selectedLessonIds": [
+    "voice-language-consistency-observation",
+    "audio-transition-artifact",
+    "tile-action-hover-pointer-fallback-v1",
+    "vastai-bandwidth-dominates-cold-start"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Reused the existing PreviewPlayButton and connector.voicePreview path; added VoicePreviewControl and an AssetStrip integration test."
+  ],
+  "evidence": [
+    "Focused tests: 2 files, 15 tests passed; typecheck passed; targeted ESLint passed; production build passed; localhost:3000 root and project route returned 200; git diff check passed."
+  ],
+  "outcome": "Added a one-click narrator voice preview to the NamedAssetTile using the selected local voice profile and existing connector preview route.",
+  "quality": {
+    "correctness": 5,
+    "completeness": 5,
+    "regression_safety": 5,
+    "evidence_quality": 4
+  },
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "Manual browser click-through was not available in this session; user should reload the production page and click the Narrator tile Play control."
+  ]
+}

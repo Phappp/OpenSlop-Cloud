@@ -14,6 +14,7 @@ const OPTIONS = TRANSITION_TYPES.map((value) => ({
 
 export function PropertiesPanel() {
 	const transitionType = useVideoSetting("transitionType");
+	const storyPacing = useVideoSetting("storyPacing");
 	const updateVideoSettings = useProject((state) => state.updateVideoSettings);
 
 	return (
@@ -26,6 +27,18 @@ export function PropertiesPanel() {
 					ariaLabel="Transition"
 				/>
 			</PanelField>
+			<label className="flex items-center gap-2 text-xs">
+				<input
+					type="checkbox"
+					checked={!!storyPacing && transitionType === "none"}
+					disabled={transitionType !== "none"}
+					onChange={(event) =>
+						updateVideoSettings({ storyPacing: event.target.checked })
+					}
+				/>
+				Nhịp kể chuyện · ngắt câu và zoom nhẹ ảnh tĩnh{" "}
+				{transitionType !== "none" && "(chọn None)"}
+			</label>
 		</PanelCard>
 	);
 }

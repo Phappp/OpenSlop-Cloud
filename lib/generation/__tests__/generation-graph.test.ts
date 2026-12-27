@@ -128,6 +128,27 @@ describe("GenerationGraph", () => {
 		expect(nodeOf(speech)).toBe(bystander);
 	});
 
+	it("replaces a node when its provider or model changes", () => {
+		const hosted = element("img", "image", "a sunset", {
+			provider: "openslop",
+			model: "Seedream 5 Lite",
+		});
+		edit(hosted);
+		const before = nodeOf(hosted);
+
+		const local = element("img", "image", "a sunset", {
+			provider: "codex",
+			model: "Codex ImageGen",
+		});
+		edit(local);
+
+		expect(nodeOf(local)).not.toBe(before);
+		expect(nodeOf(local).job.model).toEqual({
+			provider: "codex",
+			model: "Codex ImageGen",
+		});
+	});
+
 	it("replaces a node whose dependency became another element", () => {
 		const image = element("img", "image", "a sunset");
 		const other = element("other", "image", "a sunrise");

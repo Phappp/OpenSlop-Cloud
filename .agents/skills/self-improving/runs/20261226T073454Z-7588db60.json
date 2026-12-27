@@ -1,0 +1,48 @@
+{
+  "runId": "20261226T073454Z-7588db60",
+  "task": "Fix Vast.ai final-job ephemeral cleanup",
+  "status": "completed",
+  "startedAt": "2026-12-26T07:34:54.127923Z",
+  "finishedAt": "2026-12-26T07:43:38.968935Z",
+  "selectedLessonIds": [
+    "flux-reference-dry-run",
+    "vastai-worker-http-timeout",
+    "local-voice-preview-requires-project-scope-v1",
+    "named-prop-reference-visible",
+    "nox-identity-lock",
+    "nox-shot-continuity",
+    "vastai-comfy-connect-bound",
+    "vastai-ssh-bootstrap-retry"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Moved Vast.ai lease cleanup after completed, pending, or failed job persistence in lib/api/process-job.ts.",
+    "Added regression tests for completed and failed Vast.ai jobs to assert update-before-cleanup-before-release ordering.",
+    "Recorded verified lesson vastai-ephemeral-cleanup-after-terminal-v1 and updated the skill changelog without bumping the correction version."
+  ],
+  "evidence": [
+    "lib/api/__tests__/process-job.test.ts: 16 tests passed",
+    "Vast.ai/provider regression suite: 11 files, 85 tests passed",
+    "npm run typecheck: PASS",
+    "npx eslint lib/api/process-job.ts lib/api/__tests__/process-job.test.ts: PASS",
+    "npm run build: PASS, with existing dynamic filesystem tracing warnings",
+    "python .agents/skills/self-improving/scripts/validate_system.py: PASS (19 lessons)"
+  ],
+  "outcome": "Fixed Vast.ai Ephemeral final-job cleanup ordering and added regression coverage without renting or mutating a GPU instance.",
+  "quality": {
+    "correctness": 5,
+    "stability": 5,
+    "quality": 5,
+    "efficiency": 5,
+    "reusability": 5
+  },
+  "newKnowledgeIds": [
+    "vastai-ephemeral-cleanup-after-terminal-v1"
+  ],
+  "unresolvedIssues": [
+    "No live Vast.ai instance was rented in this correction, so actual provider billing reconciliation remains untested live; the cleanup ordering and guard behavior are covered offline."
+  ]
+}

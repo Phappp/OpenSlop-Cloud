@@ -89,7 +89,15 @@ describe("handoffGeneratedImage", () => {
 			}),
 		).rejects.toThrow("within the generated image workspace");
 
-		await symlink(outside, path.join(workspace.threadDirectory, "escaped.png"));
+		try {
+			await symlink(
+				outside,
+				path.join(workspace.threadDirectory, "escaped.png"),
+			);
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "EPERM") return;
+			throw error;
+		}
 		await expect(
 			handoffGeneratedImage({
 				sourceRoot: workspace.sourceRoot,

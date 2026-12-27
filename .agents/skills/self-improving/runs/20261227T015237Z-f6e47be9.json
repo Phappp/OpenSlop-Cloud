@@ -1,0 +1,46 @@
+{
+  "runId": "20261227T015237Z-f6e47be9",
+  "task": "One RTX3060 max 0.30 USD for 64 watchtower shots and re-export",
+  "status": "completed",
+  "startedAt": "2026-12-27T01:52:37.334294Z",
+  "finishedAt": "2026-12-27T02:51:22.214285Z",
+  "selectedLessonIds": [
+    "vastai-ephemeral-cleanup-after-terminal-v1",
+    "shared-prop-integrity-and-voice-lock",
+    "vastai-bandwidth-dominates-cold-start",
+    "vastai-comfy-connect-bound",
+    "vastai-comfyui-400-preflight",
+    "vastai-ssh-bootstrap-retry",
+    "vastai-worker-http-timeout"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Added optional image framing to saved result, timeline and Remotion. No persistent budget setting change.",
+    "Ran single scoped batch with additional cost and inventory guard. Exported MP4 and HTML comparison."
+  ],
+  "evidence": [
+    "tmp/watch-qc/live/review.csv",
+    "tmp/watch-qc/live/billing.json",
+    "tmp/watch-qc/live/events.jsonl",
+    "tmp/watch-qc/live/final-qc.json",
+    "tmp/watch-qc/live/regression.log",
+    "tmp/watch-qc/live/camera-final.jpg"
+  ],
+  "outcome": "One RTX 3060, 64/64 archived and checked against 132 reference hashes. 63 replacements, 1 retained, 19 reframed, 150 scene export, 14537 frames and 427 captions, audio hash preserved. Inventory after cleanup empty.",
+  "quality": {
+    "efficiency": 4,
+    "correctness": 4,
+    "reusability": 4,
+    "stability": 5,
+    "quality": 3
+  },
+  "newKnowledgeIds": [
+    "flux-split-panel-shot-review"
+  ],
+  "unresolvedIssues": [
+    "Scene 6 reused. Fine detail and room inconsistencies remain, including 12, 49 and 93."
+  ]
+}

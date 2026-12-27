@@ -174,6 +174,7 @@ describe("HTTP gateways", () => {
 			const url = parseUrl(fetchMock.mock.calls[0][0] as string);
 			expect(url.pathname).toBe("/api/third-party/tts/voices/preview");
 			expect(url.searchParams.get("voiceId")).toBe("v-sol");
+			expect(url.searchParams.get("projectId")).toBe("project-1");
 			expect(url.searchParams.get("provider")).toBe("cartesia");
 			expect(url.searchParams.get("model")).toBe("Sonic 3.6");
 		});

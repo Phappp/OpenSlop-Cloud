@@ -1,0 +1,23 @@
+{
+  "runId": "20261226T140556Z-ccae215b",
+  "task": "30 day storyboard",
+  "status": "completed",
+  "startedAt": "2026-12-26T14:05:56.840921Z",
+  "finishedAt": "2026-12-26T14:19:49.613860Z",
+  "selectedLessonIds": [],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "tmp/30-days-audit.json",
+    "tmp/finalday.log"
+  ],
+  "outcome": "30 days, 150 unique prompts, saved clone verified. Offline 8/49/63/30 shots with 0/1/2/3 refs.",
+  "quality": {},
+  "newKnowledgeIds": [],
+  "unresolvedIssues": [
+    "No live inference. Secondary keeper has no dedicated reference."
+  ]
+}

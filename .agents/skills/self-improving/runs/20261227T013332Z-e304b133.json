@@ -1,0 +1,43 @@
+{
+  "runId": "20261227T013332Z-e304b133",
+  "task": "Repair duplicate Nox, towers and conflicting interiors on watchtower 30 days",
+  "status": "partial",
+  "startedAt": "2026-12-27T01:33:32.309921Z",
+  "finishedAt": "2026-12-27T01:45:58.922666Z",
+  "selectedLessonIds": [
+    "vastai-bandwidth-dominates-cold-start",
+    "vastai-comfy-connect-bound",
+    "vastai-comfyui-400-preflight",
+    "vastai-ephemeral-cleanup-after-terminal-v1",
+    "vastai-ssh-bootstrap-retry",
+    "vastai-worker-http-timeout"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Remove conflicting insert and angle conditioning, price actual 45 GB storage and output transfer."
+  ],
+  "evidence": [
+    "tmp/watch-qc/repair-review.html",
+    "tmp/watch-qc/repair-dry-final.log",
+    "tmp/watch-qc/repair-cost.json",
+    "tmp/watch-qc/repair-month.json",
+    "tmp/watch-qc/repair-tests.log"
+  ],
+  "outcome": "Updated 64 image prompts in guarded project save. Verified 150 offline workflows and 294 reference slots. No new inference.",
+  "quality": {
+    "efficiency": 4,
+    "reusability": 5,
+    "stability": 4,
+    "correctness": 4,
+    "quality": 3
+  },
+  "newKnowledgeIds": [
+    "flux-empty-insert-geometry"
+  ],
+  "unresolvedIssues": [
+    "Paid generation pending monthly cap exception. Old visuals preserved."
+  ]
+}

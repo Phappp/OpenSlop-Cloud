@@ -1,0 +1,33 @@
+{
+  "runId": "20261226T050003Z-2cf17342",
+  "task": "Fix HTTP timeout and retry scene 1",
+  "status": "partial",
+  "startedAt": "2026-12-26T05:00:03.678305Z",
+  "finishedAt": "2026-12-26T05:10:26.561189Z",
+  "selectedLessonIds": [
+    "vastai-ssh-bootstrap-retry",
+    "vastai-worker-http-timeout",
+    "vastai-bandwidth-dominates-cold-start",
+    "vastai-comfyui-400-preflight"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "tmp/vastai-calibration/nox-68055163/scene-1.png"
+  ],
+  "outcome": "66 tests passed, ESLint and production build passed. Single RTX 3060 68055163, two references, verified image and preserved scene 2. No instances or volumes. Initial billed delta 0.040 USD subject to delay.",
+  "quality": {
+    "correctness": 3,
+    "quality": 1,
+    "stability": 3
+  },
+  "newKnowledgeIds": [
+    "vastai-comfy-connect-bound"
+  ],
+  "unresolvedIssues": [
+    "Extra figure and floating sack. No evidence of live retry count."
+  ]
+}

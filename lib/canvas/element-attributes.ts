@@ -25,6 +25,7 @@ export const LAYOUT_ATTRIBUTE_KEYS: readonly string[] = [
 	"loop",
 	"volume",
 	"motion",
+	"cutAtWord",
 	"uploadedFrame",
 	"trimStart",
 	"trimEnd",

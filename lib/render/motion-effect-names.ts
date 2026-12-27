@@ -5,6 +5,8 @@
  */
 export const MOTION_EFFECTS = [
 	"none",
+	"slowPush",
+	"slowReveal",
 	"kenBurnsIn",
 	"kenBurnsOut",
 	"pushIn",

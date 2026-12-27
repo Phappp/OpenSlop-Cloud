@@ -1,3 +1,4 @@
+import isEqual from "lodash/isEqual";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/client";
 import { selectColumns } from "@/lib/supabase/select-columns";
@@ -38,11 +39,50 @@ export async function deleteProject(id: string): Promise<void> {
 	if (error) throw error;
 }
 
+type Results = SavedProject["generation"];
+export function mergeResults(
+	previous: Results,
+	local: Results,
+	remote: Results,
+) {
+	const merged = { ...remote };
+	for (const key of new Set([
+		...Object.keys(previous),
+		...Object.keys(local),
+	])) {
+		if (isEqual(previous[key], local[key])) continue;
+		if (!local[key]) delete merged[key];
+		else merged[key] = local[key];
+	}
+	return merged;
+}
 export async function saveProject(
 	id: string,
 	input: SaveProjectInput,
+	previous: Results,
 ): Promise<void> {
 	const supabase = await createClient();
-	const { error } = await supabase.from("projects").update(input).eq("id", id);
-	if (error) throw error;
+	// A worker can publish audio between the read and write. Retry against the newer row.
+	for (let attempt = 0; attempt < 3; attempt++) {
+		const { data: row, error: readError } = await supabase
+			.from("projects")
+			.select("updated_at,generation")
+			.eq("id", id)
+			.single();
+		if (readError) throw readError;
+		const generation = mergeResults(
+			previous,
+			input.generation,
+			row.generation ?? {},
+		);
+		const { data, error } = await supabase
+			.from("projects")
+			.update({ ...input, generation })
+			.eq("id", id)
+			.eq("updated_at", row.updated_at)
+			.select("id");
+		if (error) throw error;
+		if (data?.length) return;
+	}
+	throw new Error("Project changed during save. Please retry.");
 }

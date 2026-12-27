@@ -1,0 +1,42 @@
+{
+  "runId": "20261226T133622Z-ee99ad9c",
+  "task": "Global reference and clone gates",
+  "status": "partial",
+  "startedAt": "2026-12-26T13:36:22.434975Z",
+  "finishedAt": "2026-12-26T14:00:05.891352Z",
+  "selectedLessonIds": [
+    "flux-reference-dry-run",
+    "nox-dry-run-reference-budget-v1",
+    "nox-identity-lock",
+    "nox-shot-continuity",
+    "scene-prompt-visible-subjects",
+    "watchtower-reference-bundle-v1",
+    "local-voice-preview-requires-project-scope-v1",
+    "named-prop-reference-visible"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "Reference, scale prompt, human review, export and cloned speaker gates"
+  ],
+  "evidence": [
+    "tmp/current-audit.json",
+    "tmp/voice-check.json",
+    "tmp/test5.log",
+    "tmp/build5.log"
+  ],
+  "outcome": "150 real scene inputs decoded locally, 378 slot assignments. Restored four original props by SHA-256. Two of four saved projects require explicit clone selection.",
+  "quality": {
+    "correctness": 3,
+    "stability": 4,
+    "reusability": 4
+  },
+  "newKnowledgeIds": [
+    "shared-prop-integrity-and-voice-lock"
+  ],
+  "unresolvedIssues": [
+    "No live model or audio acceptance. Legacy day 365 text needs editorial review. Visual consistency needs human QC."
+  ]
+}

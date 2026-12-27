@@ -1,0 +1,38 @@
+{
+  "runId": "20261226T062049Z-c2df0b58",
+  "task": "Dry run all watchtower images offline",
+  "status": "completed",
+  "startedAt": "2026-12-26T06:20:49.914303Z",
+  "finishedAt": "2026-12-26T06:27:38.571947Z",
+  "selectedLessonIds": [
+    "nox-identity-lock",
+    "nox-shot-continuity",
+    "scene-prompt-visible-subjects",
+    "watchtower-reference-bundle-v1",
+    "vastai-bandwidth-dominates-cold-start",
+    "vastai-comfy-connect-bound",
+    "vastai-comfyui-400-preflight",
+    "vastai-ssh-bootstrap-retry"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [],
+  "evidence": [
+    "tmp/nox-report.html",
+    "tmp/nox-final-test.log"
+  ],
+  "outcome": "9/9 local workflow graphs validated and 19 reference slots decoded. No in-scene duplicate hashes. 627 tests, tsc, lint and production build passed. No rental or remote generation.",
+  "quality": {
+    "correctness": 4,
+    "stability": 4,
+    "reusability": 4
+  },
+  "newKnowledgeIds": [
+    "flux-reference-dry-run"
+  ],
+  "unresolvedIssues": [
+    "Stock snow conflicts with warm scenes, English narration and scene 8 mismatch remain. No visual inference."
+  ]
+}

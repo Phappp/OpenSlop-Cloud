@@ -74,9 +74,6 @@ export class CodexImage
 	): Promise<RawCodexImage> {
 		if (params.model !== "codex-imagegen")
 			throw new Error(`Codex has no image model "${params.model}"`);
-		if (params.referenceImages?.length || params.characterAssets?.length)
-			throw new Error("Codex ImageGen does not support reference images yet");
-
 		const temporaryDirectory = await mkdtemp(
 			path.join(os.tmpdir(), "openslop-codex-image-"),
 		);
@@ -103,9 +100,16 @@ export class CodexImage
 				: this.run;
 			const result = await run({
 				cwd: process.cwd(),
-				prompt: params.prompt,
+				prompt:
+					params.referenceImages?.length || params.characterAssets?.length
+						? `${params.prompt}\nReference handling: use the named asset descriptions and continuity constraints in the prompt. This local Codex mode does not attach external reference bytes.`
+						: params.prompt,
 				sourceRoot: path.join(codexHome(), "generated_images"),
 				destination,
+				generationMode: params.generationMode,
+				panelCount: params.panelCount,
+				panelRows: params.panelRows,
+				panelColumns: params.panelColumns,
 				...(requestedAspectRatio && { aspectRatio: requestedAspectRatio }),
 			});
 			const data = result.data ?? (await readFile(result.destination));
@@ -120,6 +124,11 @@ export class CodexImage
 					model: params.model,
 					prompt: params.prompt,
 					requestedAspectRatio,
+					generationMode: params.generationMode ?? "single",
+					panelCount: params.panelCount,
+					panelRows: params.panelRows,
+					panelColumns: params.panelColumns,
+					referenceBytesAttached: false,
 					threadId: result.threadId,
 					executionId: result.executionId,
 					bytes: result.bytes,

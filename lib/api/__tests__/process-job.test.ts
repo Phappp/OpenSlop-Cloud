@@ -16,6 +16,15 @@ vi.mock("@/lib/api/job-handlers", () => ({
 	getJobHandler: (...args: unknown[]) => mockGetJobHandler(...args),
 }));
 
+const mockAcquireVastAiWorkerLease = vi.fn();
+const mockCountPendingVastAiJobs = vi.fn();
+vi.mock("@/lib/vastai/worker-manager", () => ({
+	acquireVastAiWorkerLease: (...args: unknown[]) =>
+		mockAcquireVastAiWorkerLease(...args),
+	countPendingVastAiJobs: (...args: unknown[]) =>
+		mockCountPendingVastAiJobs(...args),
+}));
+
 const logger = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn() }));
 vi.mock("@/lib/api/logger", () => ({ logger }));
 
@@ -53,6 +62,8 @@ describe("processQueuedJob", () => {
 	beforeEach(() => {
 		mockClaimJob.mockResolvedValue(true);
 		mockUpdateJob.mockResolvedValue(undefined);
+		mockAcquireVastAiWorkerLease.mockReset();
+		mockCountPendingVastAiJobs.mockReset();
 	});
 
 	it.each(["completed", "failed"])(
@@ -190,6 +201,67 @@ describe("processQueuedJob", () => {
 		});
 	});
 
+	it("updates the final Vast.ai job before attempting Ephemeral cleanup", async () => {
+		const events: string[] = [];
+		const job = {
+			...pendingJob(),
+			request: { provider: "vastai", prompt: "A tree" },
+			user_id: "user-1",
+		};
+		mockLoadJobForProcessing.mockResolvedValue(job);
+		mockCountPendingVastAiJobs.mockResolvedValue(1);
+		mockAcquireVastAiWorkerLease.mockResolvedValue({
+			cleanup: vi.fn(async () => {
+				events.push("cleanup");
+			}),
+			release: vi.fn(() => {
+				events.push("release");
+			}),
+		});
+		mockUpdateJob.mockImplementation(
+			async (_jobId: string, patch: { status: string }) => {
+				events.push(`update:${patch.status}`);
+			},
+		);
+		stubCompletedHandler();
+
+		await expect(processQueuedJob(JOB_ID)).resolves.toBeNull();
+
+		expect(events).toEqual(["update:completed", "cleanup", "release"]);
+	});
+
+	it("cleans up a Vast.ai worker after recording a failed job", async () => {
+		const events: string[] = [];
+		const job = {
+			...pendingJob(),
+			request: { provider: "vastai", prompt: "A tree" },
+			user_id: "user-1",
+		};
+		mockLoadJobForProcessing.mockResolvedValue(job);
+		mockCountPendingVastAiJobs.mockResolvedValue(1);
+		mockAcquireVastAiWorkerLease.mockResolvedValue({
+			cleanup: vi.fn(async () => {
+				events.push("cleanup");
+			}),
+			release: vi.fn(() => {
+				events.push("release");
+			}),
+		});
+		mockUpdateJob.mockImplementation(
+			async (_jobId: string, patch: { status: string }) => {
+				events.push(`update:${patch.status}`);
+			},
+		);
+		const failure = new Error("worker unavailable");
+		mockGetJobHandler.mockReturnValue({
+			process: vi.fn().mockRejectedValue(failure),
+		});
+
+		await expect(processQueuedJob(JOB_ID)).rejects.toBe(failure);
+
+		expect(events).toEqual(["update:failed", "cleanup", "release"]);
+	});
+
 	it("checkpoints the metadata, releases the job and asks for a delayed redelivery", async () => {
 		mockLoadJobForProcessing.mockResolvedValue(pendingJob());
 		stubPendingHandler({ providerJobId: "upstream-1" });
@@ -236,15 +308,24 @@ describe("processQueuedJob", () => {
 		});
 	});
 
-	it("picks the handler from the job row's connector type", async () => {
+	it("never dispatches a design voice on retry", async () => {
 		mockLoadJobForProcessing.mockResolvedValue({
 			...pendingJob(),
 			connector_type: "tts",
+			request: { provider: "omnivoice", voiceId: "design-vi-calm" },
+		});
+		await expect(processQueuedJob(JOB_ID)).rejects.toThrow(/clone/);
+		expect(mockGetJobHandler).not.toHaveBeenCalled();
+	});
+	it("picks the handler from the job row's connector type", async () => {
+		mockLoadJobForProcessing.mockResolvedValue({
+			...pendingJob(),
+			connector_type: "sfx",
 		});
 		stubPendingHandler();
 
 		await processQueuedJob(JOB_ID);
 
-		expect(mockGetJobHandler).toHaveBeenCalledWith("tts");
+		expect(mockGetJobHandler).toHaveBeenCalledWith("sfx");
 	});
 });

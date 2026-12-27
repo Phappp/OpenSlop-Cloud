@@ -8,6 +8,7 @@ import { DEFAULT_TRANSITION, TRANSITION_TYPES } from "../render/transitions";
 
 /** What playback and rendering read, each with a default so no reader needs a fallback. */
 export const VideoSettingsSchema = z.object({
+	storyPacing: z.boolean().optional(),
 	transitionType: z.enum(TRANSITION_TYPES).default(DEFAULT_TRANSITION),
 	aspectRatio: AspectRatioSchema.default(DEFAULT_ASPECT_RATIO),
 	captions: z.boolean().default(true),
