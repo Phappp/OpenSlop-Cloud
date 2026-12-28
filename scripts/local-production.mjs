@@ -5,9 +5,6 @@ import { createClient } from "@supabase/supabase-js";
 
 const LOCAL_EMAIL = "local@openslop.local";
 const LOCAL_BUCKET = "blob";
-const DEFAULT_STACK_ID =
-	"ce6c4297c72c3541e6ba0061966324555ce548b1471c51afc304498d8c908d0b";
-const STACK_ID = process.env.OPENSLOP_SUPABASE_STACK_ID ?? DEFAULT_STACK_ID;
 const SUPABASE_BINARY = path.resolve(
 	"node_modules",
 	process.platform === "win32"
@@ -20,20 +17,78 @@ function fail(message) {
 	process.exit(1);
 }
 
-function startStack() {
+function parseJsonOutput(output, errorMessage) {
+	const jsonStart = output.indexOf("{");
+	const jsonEnd = output.lastIndexOf("}");
+	if (jsonStart < 0 || jsonEnd < jsonStart) fail(errorMessage);
+	try {
+		return JSON.parse(output.slice(jsonStart, jsonEnd + 1));
+	} catch {
+		fail(errorMessage);
+	}
+}
+
+function currentBranch() {
+	const result = spawnSync("git", ["branch", "--show-current"], {
+		encoding: "utf8",
+		windowsHide: true,
+	});
+	return result.status === 0 ? result.stdout.trim() : "";
+}
+
+function listStacks() {
 	const result = spawnSync(
 		SUPABASE_BINARY,
-		[
-			"stack",
-			"start",
-			"--stack-id",
-			STACK_ID,
-			"--runtime",
-			"docker",
-			"--eager",
-			"--output-format",
-			"json",
-		],
+		["stack", "list", "--output-format", "json"],
+		{ encoding: "utf8", windowsHide: true },
+	);
+	if (result.status !== 0) return [];
+	const parsed = parseJsonOutput(
+		result.stdout ?? "",
+		"OpenSlop Supabase stack list returned invalid JSON.",
+	);
+	return Array.isArray(parsed.stacks) ? parsed.stacks : [];
+}
+
+function samePath(left, right) {
+	return path.resolve(left).toLowerCase() === path.resolve(right).toLowerCase();
+}
+
+function resolveStackId() {
+	const branch = currentBranch();
+	const projectRoot = process.cwd();
+	const branchContext = branch ? `refs/heads/${branch}` : "";
+	const matchingStack = listStacks().find(
+		(stack) =>
+			samePath(stack.project_root, projectRoot) &&
+			(!branchContext || stack.branch_context === branchContext),
+	);
+	if (matchingStack?.id) {
+		const configured = process.env.OPENSLOP_SUPABASE_STACK_ID;
+		if (configured && configured !== matchingStack.id) {
+			console.warn(
+				`Ignoring OPENSLOP_SUPABASE_STACK_ID for ${configured}. Using the stack for ${branchContext}.`,
+			);
+		}
+		return matchingStack.id;
+	}
+
+	return process.env.OPENSLOP_SUPABASE_STACK_ID;
+}
+
+function startStack(stackId) {
+	const args = ["stack", "start"];
+	if (stackId) args.push("--stack-id", stackId);
+	args.push(
+		"--runtime",
+		"docker",
+		"--eager",
+		"--output-format",
+		"json",
+	);
+	const result = spawnSync(
+		SUPABASE_BINARY,
+		args,
 		{ encoding: "utf8", windowsHide: true },
 	);
 
@@ -43,18 +98,10 @@ function startStack() {
 		);
 	}
 
-	const startOutput = result.stdout ?? "";
-	const jsonStart = startOutput.indexOf('{"id":');
-	const jsonEnd = startOutput.lastIndexOf("}");
-	if (jsonStart < 0 || jsonEnd < jsonStart) {
-		fail("OpenSlop Supabase stack start returned no usable environment.");
-	}
-
-	try {
-		return JSON.parse(startOutput.slice(jsonStart, jsonEnd + 1));
-	} catch {
-		fail("OpenSlop Supabase stack start returned invalid environment data.");
-	}
+	return parseJsonOutput(
+		result.stdout ?? "",
+		"OpenSlop Supabase stack start returned no usable environment.",
+	);
 }
 
 async function verifyInfrastructure(env) {
@@ -124,7 +171,10 @@ async function verifyInfrastructure(env) {
 	}
 }
 
-const stack = startStack();
+let activeStackId = resolveStackId();
+const stack = startStack(activeStackId);
+activeStackId = stack.id ?? activeStackId;
+if (!activeStackId) fail("OpenSlop Supabase stack did not return an id.");
 const supabaseEnv = stack.env;
 if (!supabaseEnv?.API_URL || !supabaseEnv.ANON_KEY || !supabaseEnv.SECRET_KEY) {
 	fail("OpenSlop Supabase stack returned incomplete environment data.");
@@ -187,7 +237,7 @@ const stopStack = () => {
 	shuttingDown = true;
 	spawnSync(
 		SUPABASE_BINARY,
-		["stack", "stop", "--stack-id", STACK_ID, "--yes"],
+		["stack", "stop", "--stack-id", activeStackId, "--yes"],
 		{
 			stdio: "inherit",
 			windowsHide: true,

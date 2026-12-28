@@ -1,0 +1,45 @@
+{
+  "runId": "20261227T135936Z-316c1d51",
+  "task": "fix local Supabase stack selection and resume Vietnamese voice generation",
+  "status": "partial",
+  "startedAt": "2026-12-27T13:59:36.038378Z",
+  "finishedAt": "2026-12-27T15:09:12.106921Z",
+  "selectedLessonIds": [
+    "local-voice-preview-requires-project-scope-v1",
+    "vastai-ssh-bootstrap-retry",
+    "flux-reference-dry-run",
+    "flux-split-panel-shot-review",
+    "local-contact-sheet-import-v1",
+    "named-prop-reference-visible",
+    "narration-frame-tail",
+    "nox-identity-lock"
+  ],
+  "baseline": {
+    "recordedBy": "start_run.py",
+    "note": "Add actual test and repository state evidence before edits."
+  },
+  "changes": [
+    "\"Updated local-production launcher to match the current git branch stack and ignore stale stack overrides.\"",
+    "\"Mapped speech emotion to OmniVoice clone-supported whole-line style conditioning; kept non-verbal cues inline.\"",
+    "\"Made the OmniVoice Python adapter accept validated style conditioning with a registered clone prompt.\""
+  ],
+  "evidence": [
+    "{\"type\":\"test\",\"path\":\"lib/providers/tts/__tests__/omnivoice.test.ts\",\"note\":\"Provider regression passed: inline cue preserved, excited emotion mapped to high-pitch whole-line style.\"}",
+    "{\"type\":\"test\",\"path\":\"lib/__tests__/voice-cues.test.ts\",\"note\":\"Cue-to-caption behavior and neutral/unknown emotion fail-closed behavior passed.\"}",
+    "{\"type\":\"runtime\",\"path\":\"http://localhost:3000\",\"note\":\"Production runtime restarted on the correct branch Supabase API at http://127.0.0.1:32037; resume worker saved 146/240 voices.\"}"
+  ],
+  "outcome": "Fixed production branch-stack selection, separated OmniVoice inline non-verbal cues from whole-line emotion conditioning, and resumed the project voice queue without duplicating existing assets. Voice generation remains active at 146/240 saved.",
+  "quality": {
+    "correctness": 4,
+    "reliability": 4,
+    "maintainability": 4,
+    "efficiency": 3,
+    "evidence": 4
+  },
+  "newKnowledgeIds": [
+    "omnivoice-inline-cues-are-not-emotion-v1"
+  ],
+  "unresolvedIssues": [
+    "\"The active resume worker is still generating scenes 147-240; current project speech attributes are mostly neutral, so existing neutral voices were not regenerated.\""
+  ]
+}

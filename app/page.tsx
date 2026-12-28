@@ -1,10 +1,12 @@
 import fs from "fs";
 import path from "path";
 import Image from "next/image";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import OnboardingCard from "./components/onboarding-card";
 import { AuthFooterLink } from "./components/auth-footer-link";
 import AccessCodeInput from "./components/access-code-input";
+import { Button } from "@/components/ui/button";
 import ProjectsList from "./components/projects/projects-list";
 import { listProviderKeys } from "@/lib/api/provider-keys";
 import { PROJECT_ROW_COLUMNS, ProjectRowSchema } from "@/lib/project/api";
@@ -69,11 +71,21 @@ export default async function Home() {
 				/>
 			}
 		>
-			<p className="text-body font-medium text-muted-foreground">
-				Have an access code?
-			</p>
+			{process.env.OPENSLOP_RUNTIME_LOCAL_MODE === "1" ? (
+				<Button asChild variant="accent" size="cta" className="w-full">
+					<Link href="/api/dev/impersonate?email=local@openslop.local">
+						Vào trang chủ
+					</Link>
+				</Button>
+			) : (
+				<>
+					<p className="text-body font-medium text-muted-foreground">
+						Have an access code?
+					</p>
 
-			<AccessCodeInput />
+					<AccessCodeInput />
+				</>
+			)}
 		</OnboardingCard>
 	);
 }

@@ -16,4 +16,12 @@ describe("local launchers", () => {
 		const source = readFileSync(path, "utf8");
 		for (const name of runtimeNames) expect(source).toContain(name);
 	});
+
+	it("selects the production Supabase stack by the current branch", () => {
+		const source = readFileSync("scripts/local-production.mjs", "utf8");
+		expect(source).toContain('"stack", "list", "--output-format", "json"');
+		expect(source).toContain('"git", ["branch", "--show-current"]');
+		expect(source).toContain("stack.branch_context === branchContext");
+		expect(source).toContain("Ignoring OPENSLOP_SUPABASE_STACK_ID");
+	});
 });

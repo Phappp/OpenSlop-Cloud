@@ -68,6 +68,12 @@ public/assets/
 .env*.local
 .venv-omnivoice/
 
+# Local agent runs, temporary diagnostics, and generated Python caches
+.tmp-*
+tmp/
+__pycache__/
+*.py[cod]
+
 .remotion
 .remotion/bundle
 .remotion\bundle
