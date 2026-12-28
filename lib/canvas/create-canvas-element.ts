@@ -9,6 +9,7 @@ import { splitAttributes } from "./element-attributes";
 import { ZERO_WIDTH_SPACE } from "./constants";
 import { attributeSchemaFor } from "./element-connector";
 import { makeNodeId } from "./node-utils";
+import { voiceParts } from "@/lib/voice-cues";
 
 export type CreateElementOptions = {
 	id?: string;
@@ -37,7 +38,10 @@ export function createCanvasElement<T extends ElementType>(
 		...splitAttributes(attributes),
 		children: [
 			{ id: makeNodeId(), text: ZERO_WIDTH_SPACE },
-			{ id: makeNodeId(), text },
+			...(type === "speech" ? voiceParts(text) : [{ text }]).map((part) => ({
+				id: makeNodeId(),
+				...part,
+			})),
 		],
 	};
 }

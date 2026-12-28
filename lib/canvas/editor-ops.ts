@@ -14,6 +14,7 @@ import { attributeSchemaFor } from "./element-connector";
 import { isCanvasElement } from "./guards";
 import { getElementText } from "./osml-serializer";
 import { makeNodeId } from "./node-utils";
+import { voiceParts } from "@/lib/voice-cues";
 
 /** Any block by id, a scene or an element. Use {@link findElementById} when a scene will not do. */
 export function findBlockById(
@@ -86,6 +87,27 @@ export function updateElementText(
 	const currentText = getElementText(element);
 	const nextText = ZERO_WIDTH_SPACE + withoutCaretMarker(newText);
 	if (currentText === nextText) return;
+	if (
+		element.type === "speech" &&
+		(nextText.includes("[tone=") || currentText.includes("[tone="))
+	) {
+		Editor.withoutNormalizing(editor, () => {
+			for (let i = element.children.length - 1; i >= 0; i--)
+				Transforms.removeNodes(editor, { at: path.concat(i), voids });
+			Transforms.insertNodes(
+				editor,
+				[
+					{ id: makeNodeId(), text: ZERO_WIDTH_SPACE },
+					...voiceParts(withoutCaretMarker(newText)).map((part) => ({
+						id: makeNodeId(),
+						...part,
+					})),
+				],
+				{ at: path.concat(0), voids },
+			);
+		});
+		return;
+	}
 
 	if (nextText.startsWith(currentText)) {
 		Transforms.insertText(editor, nextText.slice(currentText.length), {

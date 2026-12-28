@@ -1,4 +1,9 @@
-import { spokenText, voiceInput } from "@/lib/voice-cues";
+import {
+	omniVoiceEmotionInstruction,
+	speechSegments,
+	spokenText,
+	voiceInput,
+} from "@/lib/voice-cues";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -207,10 +212,17 @@ export class OmniVoiceTTS
 		);
 		const destination = path.join(temporaryDirectory, "output.wav");
 		try {
+			const segments = speechSegments(params.prompt);
+			const emotionInstruction = segments
+				? undefined
+				: omniVoiceEmotionInstruction(params.emotion);
 			const result = await this.run({
-				text: voiceInput(params.prompt),
+				text: segments ? spokenText(params.prompt) : voiceInput(params.prompt),
+				segments,
 				language: voice.languageCode,
-				instruct: undefined,
+				// This is a whole-line style condition, distinct from inline
+				// non-verbal tags such as [sigh] and [laughter].
+				instruct: emotionInstruction,
 				speed: speedFor(params.speed),
 				model: status.model,
 				device: status.device,
@@ -221,12 +233,30 @@ export class OmniVoiceTTS
 				voiceClonePromptPath,
 				destination,
 			});
+			let offset = 0;
+			const textTimestamps = segments
+				? segments.flatMap((part, index) => {
+						const duration = result.segmentSeconds?.[index];
+						if (!duration || !Number.isFinite(duration) || duration < 0)
+							throw new Error("Invalid speech segment duration");
+						const start = offset;
+						offset += duration * 1000;
+						return approximateWordTimestamps(part.text, duration).map((c) => ({
+							...c,
+							startMs: c.startMs + start,
+							endMs: c.endMs + start,
+						}));
+					})
+				: approximateWordTimestamps(params.prompt, result.durationSeconds);
+			if (
+				segments &&
+				(result.segmentSeconds?.length !== segments.length ||
+					Math.abs(offset - result.durationSeconds * 1000) > 1)
+			)
+				throw new Error("Speech segment timing mismatch");
 			return {
 				data: result.data ?? (await readFile(destination)),
-				textTimestamps: approximateWordTimestamps(
-					params.prompt,
-					result.durationSeconds,
-				),
+				textTimestamps,
 				costUsd: 0,
 				metadata: {
 					provider: "omnivoice",

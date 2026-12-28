@@ -1,6 +1,6 @@
 "use client";
 
-import { InsertCue } from "./speech-cue";
+import { SpeechDelivery, deliveryTone } from "./speech-cue";
 import { useState, type ReactNode } from "react";
 import { Editor, Transforms } from "slate";
 import { ReactEditor, useSlateStatic } from "slate-react";
@@ -36,21 +36,35 @@ export function ElementInput({
 	children: ReactNode;
 }) {
 	const locked = lock !== undefined;
+	const tone = deliveryTone(element);
 	return (
 		<div
 			dir={dir}
 			className={cn(
 				"relative min-w-0 rounded-xl border border-transparent px-3 py-2.5 transition-colors hover:border-element-input-border-hover focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30",
 				LOOKS[look],
+				element.type === "speech" && "group/voice",
 			)}
 		>
-			{!locked && element.type === "speech" && <InsertCue element={element} />}
+			{!locked && element.type === "speech" && (
+				<SpeechDelivery element={element} />
+			)}
 			{getElementText(element) === ZERO_WIDTH_SPACE && (
 				<div className="pointer-events-none absolute top-2.5 inset-s-3 text-start text-label text-muted-foreground select-none">
 					{ELEMENT_CONFIGS[element.type].placeholder}
 				</div>
 			)}
 			<div
+				style={
+					tone
+						? {
+								backgroundColor: tone.color + "18",
+								borderInlineStart: "3px solid " + tone.color,
+								paddingInline: "0.5rem",
+								borderRadius: "0.25rem",
+							}
+						: undefined
+				}
 				contentEditable={locked ? false : undefined}
 				className={cn(
 					"overflow-hidden text-start text-label leading-relaxed transition-[max-height,opacity] duration-200",

@@ -1,3 +1,4 @@
+import { getElementBodyText } from "@/lib/canvas/osml-serializer";
 // @vitest-environment happy-dom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -113,7 +114,7 @@ describe("ElementPrompt", () => {
 	});
 });
 
-it("inserts, replaces and removes an inline voice cue", async () => {
+it("limits delivery to a backwards selection and clears it", async () => {
 	canvas = mountOnCanvas([content("speech", "s", "Bạn chờ.")]);
 	await show(null);
 	const choose = async (index: number, value: string) => {
@@ -123,19 +124,20 @@ it("inserts, replaces and removes an inline voice cue", async () => {
 			picker.dispatchEvent(new Event("change", { bubbles: true }));
 		});
 	};
-	expect(document.querySelector("select")).toBeNull();
+	expect(document.querySelector("select")?.value).toBe("neutral");
 	await act(async () => {
 		canvas.editor.select({
 			anchor: { path: [0, 0], offset: 7 },
 			focus: { path: [0, 0], offset: 4 },
 		});
 	});
-	await choose(0, "[sigh]");
-	expect(canvas.editor.string([0])).toBe("Bạn [sigh][chờ].");
-	expect(canvas.editor.string([0])).toContain("[sigh]");
-	await choose(0, "[question-oh]");
-	expect(canvas.editor.string([0])).toContain("[question-oh]");
-	await choose(0, "remove");
+	await choose(0, "contemplative");
+	const body = () =>
+		getElementBodyText(canvas.editor.children[0] as ContentElement);
+	expect(body()).toBe("Bạn [tone=contemplative]chờ[/tone].");
+	expect(canvas.editor.string([0])).toBe("Bạn chờ.");
+	await choose(0, "neutral");
+	expect(body()).toBe("Bạn chờ.");
 	expect(canvas.editor.string([0]).trim()).toBe("Bạn chờ.");
 });
 it("colors each cue separately and stops the highlighted phrase at the sentence boundary", () => {

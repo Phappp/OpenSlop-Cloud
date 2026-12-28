@@ -12,6 +12,7 @@ import {
 import type { ConnectorPlugin } from "@/lib/connectors/types";
 import { sameModel } from "@/lib/connectors/models";
 import { getPromptText } from "./inputs";
+import { spokenText } from "@/lib/voice-cues";
 import type { BuildContext, GenerationNode, NodeId } from "./graph";
 
 export const generatedById = (canvas: CanvasElement[], id: string) =>
@@ -81,10 +82,16 @@ export class GenerationGraph {
 				this.ctx.defaultModels,
 			);
 			const plugins = connector.config.plugins ?? [];
+			const prompt = getPromptText(element);
 			return this.intern({
 				id,
 				inputs: {
-					prompt: getPromptText(element),
+					prompt:
+						element.type === "speech" &&
+						connector.model.provider !== "omnivoice" &&
+						prompt.includes("[tone=")
+							? spokenText(prompt)
+							: prompt,
 					attributes: element.generationAttributes ?? {},
 					reads: pluginRecords(plugins, "reads", element, this.ctx),
 				},

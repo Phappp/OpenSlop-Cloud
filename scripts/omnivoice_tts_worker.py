@@ -12,11 +12,37 @@ from pathlib import Path
 
 MAX_TEXT_BYTES = 128 * 1024
 MAX_AUDIO_BYTES = 50 * 1024 * 1024
+PITCHES = (None, "low pitch", "moderate pitch", "high pitch")
 
 
 def fail(message: str) -> None:
     print(json.dumps({"status": "FAIL", "error": message}), flush=True)
     raise SystemExit(1)
+
+
+def join_ready(chunk, rate, first, last):
+    import numpy as np
+    voiced = np.flatnonzero(np.abs(chunk) > 0.002)
+    if not voiced.size:
+        fail("Empty speech segment")
+    # Clone prompts sometimes leave an isolated breath before the first word.
+    # Only skip a short, quieter burst separated by >= 200 ms of silence.
+    gaps = np.flatnonzero(np.diff(voiced) > rate * 0.2)
+    if gaps.size:
+        stop = gaps[0] + 1
+        length = (voiced[stop-1] - voiced[0]) / rate
+        if length < 0.35 and voiced[stop] < rate * 0.9:
+            limit = 0.5 if length < 0.22 else 0.08
+            if np.max(np.abs(chunk[:voiced[stop]])) < np.max(np.abs(chunk)) * limit:
+                voiced = voiced[stop:]
+    left = max(0, voiced[0] - int(rate * (0.07 if first else 0.025)))
+    right = voiced[-1] + int(rate * (0.07 if last else 0.025))
+    chunk = chunk[left:right].copy()
+    ramp = np.linspace(0, 1, min(len(chunk)//2, rate//200))
+    if ramp.size:
+        chunk[:ramp.size] *= ramp
+        chunk[-ramp.size:] *= ramp[::-1]
+    return chunk
 
 
 def read_request() -> dict:
@@ -85,14 +111,22 @@ def main() -> None:
     voice_clone_prompt_path = optional_path_field(request, "voiceClonePromptPath")
 
     language = request.get("language")
-    if voice_clone_prompt_path is None or request.get("instruct"):
-        fail("A registered voice clone is required. Voice design is disabled.")
-    instruct = None
+    if voice_clone_prompt_path is None:
+        fail("A registered voice clone is required.")
+    instruct = request.get("instruct")
     speed = request.get("speed")
     if language is not None and not isinstance(language, str):
         fail("language must be a string")
-    if instruct is not None and not isinstance(instruct, str):
-        fail("instruct must be a string")
+    if instruct not in PITCHES:
+        fail("Unsupported clone pitch")
+    segments = request.get("segments", [{"text": text, "instruct": instruct}])
+    if not isinstance(segments, list) or not 1 <= len(segments) <= 64:
+        fail("Invalid speech segments")
+    for part in segments:
+        if not isinstance(part, dict) or part.get("instruct") not in PITCHES or not string_field(part, "text"):
+            fail("Invalid speech segment")
+    if sum(len(s["text"].encode()) for s in segments) > MAX_TEXT_BYTES:
+        fail("Speech segments exceeded the size limit")
     if speed is not None and (not isinstance(speed, (float, int)) or speed <= 0):
         fail("speed must be a positive number")
 
@@ -127,17 +161,20 @@ def main() -> None:
             device_map=device,
             dtype=dtype,
         )
-        audio = model.generate(
-            text=text,
-            language=language,
-            instruct=instruct,
-            speed=speed,
-            voice_clone_prompt=voice_clone_prompt,
-            num_step=num_steps,
-        )
-        if not audio or not isinstance(audio[0], np.ndarray) or audio[0].size == 0:
-            fail("OmniVoice returned no audio")
-        samples = np.asarray(audio[0], dtype=np.float32)
+        chunks = []
+        rate = int(model.sampling_rate)
+        for index, part in enumerate(segments):
+            audio = model.generate(
+                text=part["text"], language=language, instruct=part.get("instruct"),
+                speed=speed, voice_clone_prompt=voice_clone_prompt, num_step=num_steps,
+            )
+            if not audio or not isinstance(audio[0], np.ndarray) or audio[0].size == 0:
+                fail("OmniVoice returned no audio")
+            chunk = np.asarray(audio[0], dtype=np.float32).reshape(-1)
+            if len(segments) > 1:
+                chunk = join_ready(chunk, rate, index == 0, index + 1 == len(segments))
+            chunks.append(chunk)
+        samples = np.concatenate(chunks)
         if not np.isfinite(samples).all():
             fail("OmniVoice returned non-finite samples")
         sf.write(str(destination), samples, int(model.sampling_rate), subtype="PCM_16")
@@ -170,6 +207,7 @@ def main() -> None:
                 "sampleRate": sample_rate,
                 "channels": channels,
                 "frameCount": frame_count,
+                "segmentSeconds": [len(chunk) / rate for chunk in chunks],
                 "inferenceSeconds": time.perf_counter() - started,
                 "warnings": [],
             }

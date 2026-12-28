@@ -8,6 +8,25 @@ import { flatAttributes } from "./element-attributes";
 import { escapeXml } from "./xml-escape";
 
 export function getElementText(element: CanvasElement): string {
+	if (element.type === "speech") {
+		let result = "",
+			active: string | undefined;
+		for (const child of element.children) {
+			const text = isNameRef(child) ? nameRef(child.name) : child.text;
+			const tone = isNameRef(child) ? undefined : child.tone;
+			if (!withoutCaretMarker(text)) {
+				result += text;
+				continue;
+			}
+			if (tone !== active) {
+				if (active) result += "[/tone]";
+				active = tone;
+				if (active) result += "[tone=" + active + "]";
+			}
+			result += text;
+		}
+		return result + (active ? "[/tone]" : "");
+	}
 	return element.children
 		.map((child) => (isNameRef(child) ? nameRef(child.name) : child.text))
 		.join("");

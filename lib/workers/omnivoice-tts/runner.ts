@@ -11,6 +11,7 @@ const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000;
 
 export type OmniVoiceTtsRunOptions = {
+	segments?: { text: string; instruct?: string }[];
 	text: string;
 	language?: string;
 	instruct?: string;
@@ -26,6 +27,7 @@ export type OmniVoiceTtsRunOptions = {
 };
 
 export type OmniVoiceTtsRunResult = {
+	segmentSeconds?: number[];
 	data: Buffer;
 	bytes: number;
 	sha256: string;
@@ -65,6 +67,7 @@ export type OmniVoiceRunnerDependencies = {
 };
 
 type WorkerResponse = {
+	segmentSeconds?: unknown;
 	status?: unknown;
 	destination?: unknown;
 	bytes?: unknown;
@@ -165,6 +168,7 @@ async function runOnce(
 	child.stdin?.end(
 		`${JSON.stringify({
 			text: options.text,
+			segments: options.segments,
 			language: options.language,
 			instruct: options.instruct,
 			speed: options.speed,
@@ -259,6 +263,9 @@ async function runOnce(
 						sampleRate: Number(response.sampleRate),
 						channels: Number(response.channels),
 						frameCount: Number(response.frameCount),
+						segmentSeconds: Array.isArray(response.segmentSeconds)
+							? response.segmentSeconds.map(Number)
+							: undefined,
 						inferenceSeconds:
 							typeof response.inferenceSeconds === "number"
 								? response.inferenceSeconds

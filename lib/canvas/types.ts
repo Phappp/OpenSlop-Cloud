@@ -274,6 +274,7 @@ export type Scene = {
 export type CanvasBlock = Scene | CanvasElement;
 
 export type CanvasText = {
+	tone?: string;
 	id: string;
 	text: string;
 };
